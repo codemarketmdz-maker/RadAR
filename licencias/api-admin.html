@@ -1,0 +1,14 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API · Tiempo MDZ</title>
+<style>body{font:16px system-ui;margin:0;padding:16px;background:#101a26;color:#eef;max-width:560px}input,select,button{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border-radius:10px;border:0;font:inherit}button{background:#2d8cff;color:#fff;font-weight:700}pre{white-space:pre-wrap;word-break:break-all;background:#0a121b;padding:10px;border-radius:10px}.r{padding:8px 0;border-bottom:1px solid #28394d}</style>
+<h2>Claves de API</h2>
+<input id=u placeholder="https://tu-worker.workers.dev"><input id=k type=password placeholder="ADMIN_KEY">
+<hr><input id=n placeholder="Cliente (nombre o empresa)">
+<select id=d><option value=30>30 días</option><option value=182>6 meses</option><option value=365>12 meses</option></select>
+<select id=q><option value=1000>1.000 consultas por día</option><option value=10000>10.000 por día</option><option value=100>100 por día</option></select>
+<select id=s><option value="radar,estaciones,clima">Todo (clima + radar + estaciones)</option><option value=clima>Solo clima</option><option value="radar,estaciones">Radar + estaciones</option><option value=radar>Solo radar</option><option value=estaciones>Solo estaciones</option></select>
+<button id=c>Crear clave</button><button id=l style="background:#37495f">Ver claves</button><div id=o></div>
+<script>
+const $=i=>document.getElementById(i),P=async(p,b)=>{const r=await fetch($('u').value.replace(/\/$/,'')+p,{method:'POST',headers:{Authorization:'Bearer '+$('k').value},body:JSON.stringify(b||{})});return r.json()},esc=s=>String(s).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+$('c').onclick=async()=>{const r=await P('/admin/api-new',{name:$('n').value,days:+$('d').value,perDay:+$('q').value,scopes:$('s').value.split(',')});$('o').innerHTML=r.key?'<p>Copiala ahora, no se vuelve a mostrar:</p><pre>'+esc(r.key)+'</pre>':'<p>'+esc(r.error||'Error')+'</p>'};
+$('l').onclick=async()=>{const r=await P('/admin/api-list');$('o').innerHTML=(r.keys||[]).map(k=>'<div class=r><b>'+esc(k.name)+'</b> · '+esc(k.id)+'<br>vence '+new Date(k.exp).toLocaleDateString('es-AR')+' · '+k.perDay+'/día · '+esc(k.scopes.join('+'))+'</div>').join('')||esc(r.error||'Sin claves')};
+</script></html>
