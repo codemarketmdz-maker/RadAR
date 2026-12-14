@@ -1,100 +1,67 @@
-/* TiempoMDZ · servidor de licencias (Cloudflare Workers + KV, plan gratuito).
-   Qué resuelve: la prueba gratis y las licencias las decide el SERVIDOR, no el navegador.
-   - Prueba de 5 días: se registra por (1) ID de instalación, (2) huella del navegador/dispositivo y (3) IP. Borrar los datos del sitio,
-     usar otra pestaña/modo incógnito o cambiar el ID no reinicia la prueba: se reconoce por huella o por IP + huella básica.
-   - Respuesta firmada (ECDSA P-256): la página verifica la firma con la clave PÚBLICA; no se puede falsificar editando el navegador.
-   - Licencias: las carga el dueño (admin.html) cuando confirma el pago; no hay claves que se puedan compartir.
-   - La IP la lee el servidor (CF-Connecting-IP) y solo se guarda un hash con sal: no se almacena la IP.
-   Configuración (Settings del Worker):
-     KV namespace con nombre LIC · Secrets: SIGN_PRIVATE (JWK privada), ADMIN_KEY, IP_SALT · Variable: ALLOWED_ORIGIN (ej. https://usuario.github.io) */
-const TRIAL_DAYS = 5, TOKEN_HOURS = 72, DAY = 864e5, KEEP = 400 * 86400;
-const PLAN_DAYS = { M: 30, S: 182, A: 365 };
-
+/* RadAR · Worker propio (licencias por API key, datos y radar). Independiente de cualquier otra página.
+   KV: binding LIC (namespace nuevo). Secrets: ADMIN_KEY, SECRET (texto largo al azar). Variable: ALLOWED_ORIGIN. */
+const TRIAL_DAYS = 5, DAY = 864e5, KEEP = 400 * 86400, SESSION = 6 * 3600e3;
+const PLANS = { basic: { perDay: 500, maxDevices: 1, routes: ['actual', 'dias', 'buscar'] },
+  pro: { perDay: 5000, maxDevices: 3, routes: ['actual', 'dias', 'buscar', 'horas', 'radar', 'estaciones'] } };
 const enc = new TextEncoder();
-const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function sha(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-function ipKey(ip) {            // IPv4 completa; IPv6 por /64 (el usuario rota los últimos 64 bits)
-  if (ip.includes(':')) return ip.split(':').slice(0, 4).join(':');
-  return ip;
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const same = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const isKey = k => /^radar_[a-f0-9]{40}$/.test(k || '');
+const keyId = async k => (await sha('api|' + k)).slice(0, 32);
+const bearer = req => (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+async function hmac(env, s) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(env.SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(s)));
 }
-function same(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
-let keyCache = null;
-async function signer(env) {
-  if (!keyCache) keyCache = await crypto.subtle.importKey('jwk', JSON.parse(env.SIGN_PRIVATE), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  return keyCache;
-}
-async function sign(env, payload) {
-  const body = b64u(enc.encode(JSON.stringify(payload)));
-  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await signer(env), enc.encode(body));
-  return body + '.' + b64u(sig);
-}
-const validId = s => /^TMDZ-[A-Z0-9]{12}$/.test(s || '');
-const validHex = s => /^[a-f0-9]{16,64}$/.test(s || '');
+const session = async (env, exp) => { const e = Math.floor(Math.min(exp, Date.now() + SESSION)); return { token: e + '.' + await hmac(env, String(e)), tokenExp: e }; };
+async function validSession(env, t) { const [e, s] = String(t).split('.'); return Number(e) > Date.now() && same(s || '', await hmac(env, e)); }
 
 async function status(req, env) {
   let b = {}; try { b = JSON.parse(await req.text()); } catch (e) { }
-  if (!validId(b.device) || !validHex(b.fp) || !validHex(b.fpl)) return { error: 'datos inválidos', code: 400 };
-  const now = Date.now(), salt = env.IP_SALT || '';
-  const ipH = (await sha(salt + '|ip|' + ipKey(req.headers.get('CF-Connecting-IP') || ''))).slice(0, 32);
-  const fpH = (await sha(salt + '|fp|' + b.fp)).slice(0, 32), flH = (await sha(salt + '|fl|' + b.fpl)).slice(0, 32);
-  const base = { v: 1, device: b.device, now, exp: now + TOKEN_HOURS * 3600e3 };
-
-  const lic = await env.LIC.get('lic:' + b.device, 'json');
-  if (lic && lic.exp > now) return { token: await sign(env, { ...base, state: 'licensed', tier: lic.tier, plan: lic.plan, expiry: lic.exp }) };
-
-  // Prueba: se reconoce al mismo dispositivo por ID, por huella o por IP + huella básica.
-  let t = await env.LIC.get('dev:' + b.device, 'json'), via = t ? 'id' : '';
-  if (!t) { t = await env.LIC.get('fp:' + fpH, 'json'); if (t) via = 'huella'; }
-  if (!t) { const r = await env.LIC.get('ip:' + ipH, 'json'); if (r && r.fl === flH) { t = r; via = 'ip'; } }
-  const rec = { start: t ? t.start : now, fp: fpH, ip: ipH, fl: flH, device: b.device };
-  if (!t || via !== 'id') await env.LIC.put('dev:' + b.device, JSON.stringify(rec), { expirationTtl: KEEP });
-  if (!t) { await env.LIC.put('fp:' + fpH, JSON.stringify(rec), { expirationTtl: KEEP }); await env.LIC.put('ip:' + ipH, JSON.stringify(rec), { expirationTtl: KEEP }); }
-  const end = rec.start + TRIAL_DAYS * DAY;
-  if (now < end) return { token: await sign(env, { ...base, state: 'trial', tier: 'pro', expiry: end, start: rec.start }) };
-  return { token: await sign(env, { ...base, state: 'expired', reason: lic ? 'license' : 'trial', tier: 'basic', expiry: lic ? lic.exp : end, start: rec.start }) };
+  if (!/^RADAR-[A-Z0-9]{12}$/.test(b.device || '') || !b.fp || !b.fpl) return { error: 'datos inválidos', code: 400 };
+  const now = Date.now();
+  let keyError = '';
+  if (b.key) {
+    const id = isKey(b.key) ? await keyId(b.key) : '', r = id && await env.LIC.get('key:' + id, 'json');
+    if (!r) keyError = 'Clave inválida o dada de baja.';
+    else if (r.exp <= now) keyError = 'Tu clave está vencida.';
+    else if (!r.devices.includes(b.device) && r.devices.length >= r.maxDevices) keyError = 'La clave ya se usa en ' + r.maxDevices + ' equipo(s).';
+    else {
+      if (!r.devices.includes(b.device)) { r.devices.push(b.device); await env.LIC.put('key:' + id, JSON.stringify(r)); }
+      return { state: 'licensed', tier: r.tier, expiry: r.exp, now, ...await session(env, r.exp) };
+    }
+  }
+  // Prueba de 5 días: mismo equipo por ID, huella o IP + huella básica
+  const h = async s => (await sha(env.SECRET + '|' + s)).slice(0, 32);
+  const ip = req.headers.get('CF-Connecting-IP') || '', ipN = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+  const keys = ['dev:' + b.device, 'fp:' + await h(b.fp), 'ip:' + await h(ipN + '|' + b.fpl)];
+  let t = null;
+  for (const k of keys) { t = await env.LIC.get(k, 'json'); if (t) break; }
+  if (!t) { t = { start: now }; for (const k of keys) await env.LIC.put(k, JSON.stringify(t), { expirationTtl: KEEP }); }
+  const end = t.start + TRIAL_DAYS * DAY;
+  if (now < end) return { state: 'trial', tier: 'pro', expiry: end, now, keyError, ...await session(env, end) };
+  return { state: 'expired', tier: 'basic', expiry: end, now, keyError };
 }
 
 async function admin(req, env, path) {
-  const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!env.ADMIN_KEY || !same(auth, env.ADMIN_KEY)) return { error: 'no autorizado', code: 401 };
-  let b = {}; if (req.method === 'POST') { try { b = JSON.parse(await req.text()); } catch (e) { } }
+  if (!env.ADMIN_KEY || !same(bearer(req), env.ADMIN_KEY)) return { error: 'no autorizado', code: 401 };
+  let b = {}; try { b = JSON.parse(await req.text()); } catch (e) { }
+  if (path === '/admin/new') {
+    const tier = b.tier === 'pro' ? 'pro' : 'basic', key = 'radar_' + hex(crypto.getRandomValues(new Uint8Array(20)));
+    const rec = { name: String(b.name || 'cliente').slice(0, 60), tier, exp: Date.now() + (Number(b.days) || 30) * DAY, maxDevices: Number(b.maxDevices) || PLANS[tier].maxDevices, devices: [] };
+    await env.LIC.put('key:' + await keyId(key), JSON.stringify(rec)); return { ok: true, key, ...rec };
+  }
   if (path === '/admin/list') {
-    const l = await env.LIC.list({ prefix: 'lic:', limit: 200 }), out = [];
-    for (const k of l.keys) { const v = await env.LIC.get(k.name, 'json'); if (v) out.push({ device: k.name.slice(4), ...v }); }
-    return { licenses: out.sort((x, y) => y.exp - x.exp) };
+    const l = await env.LIC.list({ prefix: 'key:', limit: 200 }), out = [];
+    for (const k of l.keys) { const v = await env.LIC.get(k.name, 'json'); if (v) out.push({ id: k.name.slice(4), ...v }); }
+    return { keys: out };
   }
-  if (path === '/admin/api-new') {   // crea una clave de API para un cliente; la clave se muestra UNA sola vez
-    const days = Number(b.days) || 30, perDay = Math.min(Number(b.perDay) || 1000, 100000), scopes = (Array.isArray(b.scopes) && b.scopes.length ? b.scopes : ['radar', 'estaciones', 'clima']).filter(x => ['radar', 'estaciones', 'clima'].includes(x));
-    const key = 'tmdz_' + [...crypto.getRandomValues(new Uint8Array(20))].map(x => x.toString(16).padStart(2, '0')).join(''), id = (await sha('api|' + key)).slice(0, 32);
-    const rec = { name: String(b.name || 'cliente').slice(0, 60), exp: Date.now() + days * DAY, perDay, scopes, at: Date.now() };
-    await env.LIC.put('api:' + id, JSON.stringify(rec)); return { ok: true, key, id: id.slice(0, 8), ...rec };
-  }
-  if (path === '/admin/api-list') {
-    const l = await env.LIC.list({ prefix: 'api:', limit: 200 }), out = [];
-    for (const k of l.keys) { const v = await env.LIC.get(k.name, 'json'); if (v) out.push({ id: k.name.slice(4, 12), ...v }); }
-    return { keys: out.sort((x, y) => y.at - x.at) };
-  }
-  if (path === '/admin/api-revoke') {
-    const l = await env.LIC.list({ prefix: 'api:' + String(b.id || 'x').slice(0, 8) });
-    for (const k of l.keys) await env.LIC.delete(k.name); return { ok: true, borradas: l.keys.length };
-  }
-  if (!validId(b.device)) return { error: 'ID de instalación inválido (formato TMDZ-XXXXXXXXXXXX)', code: 400 };
-  if (path === '/admin/grant') {
-    const days = Number(b.days) || PLAN_DAYS[b.plan]; if (!days || days < 1 || days > 800) return { error: 'plan o días inválidos', code: 400 };
-    const tier = b.tier === 'basic' ? 'basic' : 'pro', old = await env.LIC.get('lic:' + b.device, 'json'), from = Math.max(Date.now(), old && old.exp || 0);
-    const rec = { tier, plan: b.plan || 'X', exp: from + days * DAY, at: Date.now(), note: String(b.note || '').slice(0, 80) };   // renovar suma días
-    await env.LIC.put('lic:' + b.device, JSON.stringify(rec)); return { ok: true, ...rec };
-  }
-  if (path === '/admin/revoke') { await env.LIC.delete('lic:' + b.device); return { ok: true }; }
-  if (path === '/admin/reset-trial') {     // vuelve a dar prueba a ese dispositivo (p. ej. dos teléfonos iguales en la misma red)
-    const r = await env.LIC.get('dev:' + b.device, 'json');
-    await env.LIC.delete('dev:' + b.device);
-    if (r) { await env.LIC.delete('fp:' + r.fp); await env.LIC.delete('ip:' + r.ip); }
-    return { ok: true, existia: !!r };
-  }
+  const name = 'key:' + String(b.id || '');
+  if (path === '/admin/revoke') { await env.LIC.delete(name); return { ok: true }; }
+  if (path === '/admin/reset-devices') { const r = await env.LIC.get(name, 'json'); if (!r) return { error: 'no existe', code: 404 }; r.devices = []; await env.LIC.put(name, JSON.stringify(r)); return { ok: true }; }
   return { error: 'ruta desconocida', code: 404 };
 }
-
 
 /* ---------- Proxy de fuentes oficiales (SMN, INPRES, METAR, Contingencias) ----------
    La página no puede leerlas directo (CORS). El Worker las pide desde el servidor de Cloudflare más cercano y devuelve el texto con CORS.
@@ -201,7 +168,7 @@ async function dispatchAll(env) {
     if (!/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(j.repo || '') || !/^[A-Za-z0-9][\w.-]*\.ya?ml$/.test(j.workflow || '')) return;
     try {
       await fetch('https://api.github.com/repos/' + j.repo + '/actions/workflows/' + j.workflow + '/dispatches', {
-        method: 'POST', headers: { 'Authorization': 'Bearer ' + env.GH_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'tiempomdz-licencias', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Authorization': 'Bearer ' + env.GH_TOKEN, 'Accept': 'application/vnd.github+json', 'User-Agent': 'radar-worker', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
         body: JSON.stringify({ ref: j.ref || 'main' })
       });
     } catch (e) { }
@@ -236,49 +203,51 @@ async function clima(path, q, out, cors) {
   } catch (e) { return out({ error: 'la fuente de datos no respondió' }, 502); }
 }
 
-/* ---------- API para clientes (con clave) ----------
-   Authorization: Bearer tmdz_...   ·   GET /api/v1/estaciones · /api/v1/radar/list?id=RMA1 · /api/v1/radar/img?f=...
-   Cada clave tiene vencimiento, alcances y tope diario (el contador en KV es aproximado). Cache en el borde para no pegarle de más a las fuentes. */
+/* ---------- API pública estilo AccuWeather: ?apikey=... o Authorization: Bearer ---------- */
+async function estaciones(cors) {
+  const up = await fetch('https://fepedi.evolus.com.ar/estaciones/data.json', { cf: { cacheTtl: 60, cacheEverything: true } });
+  return new Response(up.body, { status: up.ok ? 200 : 502, headers: { ...cors, 'Content-Type': 'application/json' } });
+}
 async function apiRoute(req, env, path) {
-  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  const out = (o, code) => new Response(JSON.stringify(o), { status: code, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-  const key = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  if (!/^tmdz_[a-f0-9]{40}$/.test(key)) return out({ error: 'falta la clave de API (Authorization: Bearer ...)' }, 401);
-  const id = (await sha('api|' + key)).slice(0, 32), rec = await env.LIC.get('api:' + id, 'json');
-  if (!rec) return out({ error: 'clave inválida' }, 401);
-  if (rec.exp < Date.now()) return out({ error: 'clave vencida' }, 403);
-  const scope = path.startsWith('/api/v1/radar/') ? 'radar' : path === '/api/v1/estaciones' ? 'estaciones' : ['/api/v1/actual', '/api/v1/horas', '/api/v1/dias', '/api/v1/buscar'].includes(path) ? 'clima' : '';
-  if (!scope) return out({ error: 'ruta desconocida' }, 404);
-  if (!rec.scopes.includes(scope)) return out({ error: 'tu clave no incluye ' + scope }, 403);
-  const uk = 'apiu:' + id + ':' + new Date().toISOString().slice(0, 10), n = Number(await env.LIC.get(uk)) || 0;
-  if (n >= rec.perDay) return out({ error: 'llegaste al tope diario de consultas (' + rec.perDay + ')' }, 429);
+  const out = (o, code) => new Response(JSON.stringify(o), { status: code, headers: { ...cors, 'Content-Type': 'application/json' } });
+  const url = new URL(req.url), key = bearer(req) || url.searchParams.get('apikey') || '';
+  if (!isKey(key)) return out({ error: 'falta la clave (apikey)' }, 401);
+  const id = await keyId(key), r = await env.LIC.get('key:' + id, 'json');
+  if (!r) return out({ error: 'clave inválida' }, 401);
+  if (r.exp < Date.now()) return out({ error: 'clave vencida' }, 403);
+  const route = path.split('/')[3], plan = PLANS[r.tier];
+  if (!plan.routes.includes(route)) return out({ error: 'tu plan no incluye esta consulta' }, 403);
+  const uk = 'use:' + id + ':' + new Date().toISOString().slice(0, 10), n = Number(await env.LIC.get(uk)) || 0;
+  if (n >= plan.perDay) return out({ error: 'tope diario alcanzado' }, 429);
   await env.LIC.put(uk, String(n + 1), { expirationTtl: 172800 });
-  if (scope === 'clima') return clima(path, new URL(req.url).searchParams, out, cors);
-  if (scope === 'radar') return radarRoute(req, env, cors, path.replace('/api/v1', ''));
-  const up = await fetch('https://fepedi.evolus.com.ar/estaciones/data.json', { headers: { 'Accept': 'application/json' }, cf: { cacheTtl: 60, cacheEverything: true } });
-  if (!up.ok) return out({ error: 'la fuente respondió ' + up.status }, 502);
-  return new Response(up.body, { status: 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+  if (route === 'radar') return radarRoute(req, env, cors, path.replace('/api/v1', ''));
+  if (route === 'estaciones') return estaciones(cors);
+  if (route === 'dias' && r.tier === 'basic') url.searchParams.set('n', String(Math.min(Number(url.searchParams.get('n')) || 5, 5)));
+  return clima(path, url.searchParams, out, cors);
 }
 
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(dispatchAll(env)); },
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '', allowed = (env.ALLOWED_ORIGIN || '*').split(',').map(s => s.trim());
-    const okO = allowed.includes('*') || allowed.includes(origin);
-    const cors = { 'Access-Control-Allow-Origin': allowed.includes('*') ? '*' : (okO ? origin : 'null'), 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
-    const p0 = new URL(req.url).pathname;
-    if (p0.startsWith('/api/v1/')) { try { return await apiRoute(req, env, p0); } catch (e) { return new Response('{"error":"error interno"}', { status: 500 }); } }
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const okO = allowed.includes('*') || allowed.includes(origin), path = new URL(req.url).pathname;
+    const cors = { 'Access-Control-Allow-Origin': okO ? (origin || '*') : 'null', 'Vary': 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
     const send = (o, code) => new Response(JSON.stringify(o), { status: code || o.code || 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    if (!okO) return send({ error: 'origen no permitido' }, 403);
-    const path = new URL(req.url).pathname;
     try {
-      if (path === '/p' && req.method === 'GET') return proxyFetch(req, cors);
-      if (path.startsWith('/radar/') && req.method === 'GET') return radarRoute(req, env, cors, path);
+      if (!env.SECRET || !env.LIC) return send({ error: 'falta configurar SECRET o el KV LIC' }, 500);
+      if (path.startsWith('/api/v1/')) return await apiRoute(req, env, path);
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (path === '/health') return send({ ok: true, servicio: 'radar-datos', token_smn: env.SMN_TOKEN ? 'propio' : 'automático' });
+      if (path.startsWith('/admin/')) return send(await admin(req, env, path));   // protegido por ADMIN_KEY (admin.html puede abrirse local)
+      if (!okO) return send({ error: 'origen no permitido' }, 403);
       if (path === '/status' && req.method === 'POST') return send(await status(req, env));
-      if (path.startsWith('/admin/')) return send(await admin(req, env, path));
-      return send({ ok: true, servicio: 'tiempomdz-licencias' });
+      if (!await validSession(env, bearer(req))) return send({ error: 'licencia requerida' }, 401);
+      if (path === '/p') return proxyFetch(req, cors);
+      if (path === '/estaciones') return estaciones(cors);
+      if (path.startsWith('/radar/')) return radarRoute(req, env, cors, path);
+      return send({ error: 'ruta desconocida' }, 404);
     } catch (e) { return send({ error: 'error interno' }, 500); }
   }
 };
