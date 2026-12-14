@@ -1,0 +1,26 @@
+JARAtiempoMDZ (versión TV / PC)
+===============================
+Subir a GitHub (repo Clima), reemplazando los que ya existen:
+  tv.js
+  tv.css
+  stations.js
+  ui2.js               (reemplaza al actual: los avisos del SMN dibujados en el mapa explican qué son al pasar el mouse)
+  tv/index.html
+  tv/jara-icon.svg
+Abrir:  https://codemarketmdz-maker.github.io/Clima/tv/   (recargar con Ctrl+F5)
+
+Teclas: F1 Nubes · F2 Lluvia · F3 Rayos · F4 Viento · F5 Rumbo · F6 Temp. · F7 Estaciones · F8 Alertas · F9 Radar SMN · F10 Pantalla completa
+        (también 1-9 y 0) · flechas + OK · D departamentos · P abre/cierra el pronóstico · Esc cierra · + y - zoom
+
+INSTALAR COMO APP APARTE (v13+)
+Subí también a la carpeta tv/ del repo: manifest.webmanifest, jara-192.png y jara-512.png (y el index.html nuevo).
+Abrí https://codemarketmdz-maker.github.io/Clima/tv/ y en Chrome/Edge usá "Instalar JARAtiempoMDZ"
+(menú ⋮ → Guardar y compartir → Instalar). Si ya tenías instalada la otra, es una app distinta.
+
+v15 — ABRIR SIEMPRE: https://codemarketmdz-maker.github.io/Clima/tv/  (ya no usar /Clima/?tv=1: esa dirección es la web normal)
+Archivos nuevos/cambiados: tv.js, tv.css, ui2.js, proxy.js (en la raíz del repo) y tv/index.html.
+Teclas extra: R = relieve/calles, [ y ] = menos/más visibilidad del fondo, G = color real, V = visible, I = infrarrojo.
+
+v16 — Solo TV (la raíz también abre en modo TV). Subir: index.html, tv.js, tv.css, radar.js, tv/index.html.
+v17 — Abre en todo el país; tarjetas con vista por horas; corrige error de v16.
+Teclas v16: F1 Visible, F2 Infrarrojo, F3 Lluvia, F4 Rayos, F5 Viento, F6 Temp., F7 Isobaras, F8 Alertas, F9 Radar SMN, F10 Radares, U Rumbo, F Pantalla. [ y ] = opacidad de nubes.

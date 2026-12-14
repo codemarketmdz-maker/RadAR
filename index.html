@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>TiempoMDZ · Tiempo y alertas de Argentina</title>
+<meta name="theme-color" content="#12171d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TiempoMDZ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
+<style>
+:root{--ink:#e8ebef;--paper:#12171d;--line:#2b3440;--bg:#171d25;--l1:#d98a00;--l2:#ef6c00;--l3:#c62828}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;width:100vw;overflow:hidden;font:13px/1.3 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper)}
+body{display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+
+#al{flex-shrink:0;max-height:36vh;overflow-y:auto;padding:4px 6px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.ac{border-left:5px solid #2e7d4f;background:#1e2631;border-radius:6px;padding:5px 8px}
+.ac.l1{border-color:var(--l1)}.ac.l2{border-color:var(--l2)}.ac.l3{border-color:var(--l3);background:#2c1c1f}
+.ac.esc{border-color:#00e676}
+.at{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.at b{font-size:13px}
+.ab{display:flex;gap:4px;flex-shrink:0}
+.ab button,.ab a{background:rgba(255,255,255,.08);border:none;border-radius:50%;width:28px;height:28px;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.ab a.call{background:#c62828}
+.ad{font-size:11px;color:#cfd8dc;margin-top:2px}
+.ad.tip{color:#ffe082}
+.pl{font-size:10px;color:#90caf9}
+
+#stat{padding:3px 8px;font-size:11px;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#9aa5b3}
+#stat.bad{color:#ffab91}
+#permBar{display:none;padding:4px 8px;background:#33280f;font-size:11px;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+#permBar button{background:#d98a00;border:none;border-radius:6px;padding:4px 8px;color:#000;font-weight:700}
+#chips{display:flex;gap:5px;padding:5px 8px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0}
+.c{white-space:nowrap;padding:2px 6px;border:1px solid var(--line);border-radius:10px;font-size:11px;background:rgba(255,255,255,.03)}
+
+#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;padding:5px 6px;background:var(--bg);border-bottom:1px solid var(--line);flex-shrink:0;position:relative;z-index:1500}
+#bar select,#bar button{font-size:10px;line-height:1.15;padding:5px 3px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;min-width:0;max-width:none;min-height:31px;white-space:normal;overflow-wrap:anywhere}
+#bar button.on{background:#1976d2;border-color:#1976d2;color:#fff}
+#bar #esc.on{background:#00a65a;border-color:#00a65a}
+#bar .sos-btn{background:#c62828;border-color:#e53935;color:#fff;font-weight:700}
+#bar .pwa-btn{background:#2e7d4f;border-color:#388e3c;color:#fff;font-weight:700;display:none}
+#rt{grid-column:1/-1;min-width:0;font-size:9px;line-height:1.2;text-align:left;color:#9aa5b3;padding:1px 2px}
+
+#mapWrap{position:relative;flex:1;min-height:90px}
+#map{position:absolute;inset:0;z-index:1}
+#legend{position:absolute;left:8px;bottom:8px;z-index:500;background:rgba(18,23,29,.85);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:9px;display:none;max-width:60%}
+#legend .escape-note{display:none;color:#b9f6ca;margin-top:3px}#legend.escape-on .escape-note{display:block}
+#legend i{display:block;height:6px;border-radius:3px;margin:2px 0;background:linear-gradient(90deg,#3d7bd9,#2fbf71,#f2e63a,#f29a2e,#e03a3a,#c22fc2,#fff)}
+#foot{font-size:9px;line-height:1.35;text-align:center;padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));color:#9aa5b3;background:var(--bg);flex-shrink:0;border-top:1px solid var(--line)}
+#foot .by{margin-top:1px;font-size:10px;color:#b8c2cf}
+#foot .by b{color:#e8ebef}
+#foot .by a{color:#90caf9;font-weight:700;text-decoration:none;white-space:nowrap}
+
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;padding:12px}
+.modal-bg.active{display:flex;align-items:center;justify-content:center}
+.modal-box{background:#1e2631;border:1px solid #3a4759;border-radius:12px;padding:14px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;color:#fff}
+.modal-box h2{font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.modal-box h2.red{color:#ff5252}
+.close-btn{background:rgba(255,255,255,.12);border:none;font-size:18px;color:#fff;width:28px;height:28px;font-size:14px;line-height:1;padding:0;border-radius:50%;flex-shrink:0}
+.modal-box>h2:first-child{position:sticky;top:-13px;z-index:5;margin:-13px -13px 6px;padding:5px 13px 5px;font-size:13px;background:#1a2935;border-bottom:1px solid #385063;border-radius:16px 16px 0 0}
+.sos-call{display:block;background:#c62828;color:#fff;text-align:center;padding:12px;border-radius:8px;font-weight:700;text-decoration:none;font-size:16px;margin-bottom:8px}
+.tel-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.tel-item{background:#12171d;padding:7px;border-radius:6px;font-size:11px;border:1px solid #2b3440;text-decoration:none;color:#e8ebef}
+.tel-item strong{display:block;color:#ff8a80}
+.share{width:100%;background:#1976d2;border:none;border-radius:8px;padding:9px;font-weight:700;margin-bottom:8px}
+details.g{border-top:1px solid #2b3440;padding:6px 0}
+details.g summary{font-size:13px;font-weight:700;color:#ffb74d;cursor:pointer;list-style:none}
+details.g summary::-webkit-details-marker{display:none}
+details.g h4{font-size:11px;color:#90caf9;margin:6px 0 2px}
+details.g ul{margin-left:16px;font-size:11px;color:#cfd8dc}
+details.g li{margin-bottom:2px}
+details.g .gc{display:inline-block;margin-top:6px;background:#c62828;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:700;text-decoration:none;margin-right:4px}
+details.g .gc.s{background:#37474f}
+
+.sec{margin-top:10px;border-top:1px solid #2b3440;padding-top:8px}
+.sec h3{font-size:12px;color:#90caf9;margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+.row input{margin-top:3px;width:18px;height:18px;flex-shrink:0}
+.row small{display:block;color:#9aa5b3;font-size:10px}
+.pre{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+.pre-btn{background:#2b3a4f;color:#e8eef2;border:1px solid #3a4759;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600}.pre-btn:disabled{opacity:.6}
+.btn{background:#2b3a4f;border:1px solid #3a4759;border-radius:6px;padding:6px 9px;font-size:11px}
+.btn.g{background:#2e7d4f;border-color:#388e3c}
+.btn.r{background:#7f2a2a;border-color:#a33}
+/* respuesta visual al tocar + estados (trabajando / listo / atención / error) */
+button{transition:background .15s,border-color .15s,transform .08s,filter .1s}
+button:active{transform:scale(.94);filter:brightness(1.4)}
+.btn.busy{background:#8a6d00;border-color:#e0b000;color:#fff}
+.btn.ok{background:#1b8a4c;border-color:#3ddc84;color:#fff}
+.btn.warn{background:#9a5a00;border-color:#ffb300;color:#fff}
+.btn.bad{background:#a33030;border-color:#ff6b6b;color:#fff}
+.msg{font-size:11px;margin:1px 0 4px;color:#9aa5b3;min-height:0}
+.msg:empty{display:none}
+.msg.ok{color:#69f0ae}.msg.warn{color:#ffd180}.msg.bad{color:#ff8a80}
+.plist{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:11px;margin:2px 0 4px}
+.plist .pk.bad{color:#ff8a80}
+#hl{display:none;font-size:11px;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:none}
+#hl.ok{border-color:#2e7d4f}#hl.warn{border-color:#d9a400;background:#33280f}#hl.bad{border-color:#e53935;background:#3a1a1c}
+#licBtn.ok{border-color:#2e7d4f}#licBtn.warn{border-color:#d9a400;background:#33280f}#licBtn.bad{border-color:#e53935;background:#3a1a1c;font-weight:700}
+#licModal{z-index:9000}
+#licModal.lock{background:rgba(8,11,15,.97)}
+.lp{border:1px solid #3a4759;border-radius:8px;padding:8px;margin-bottom:6px;background:#12171d}
+.lpt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.lpt small{color:#9aa5b3}.lpb{display:flex;gap:6px;flex-wrap:wrap}
+.devid{font:700 22px ui-monospace,monospace;letter-spacing:2px;text-align:center;background:#12171d;border:1px dashed #3a4759;border-radius:8px;padding:8px;margin:4px 0}
+#licKey{width:100%;min-height:64px;background:#12171d;color:#fff;border:1px solid #3a4759;border-radius:6px;padding:6px;font:11px ui-monospace,monospace}
+.fcrow{display:flex;gap:6px;margin-bottom:6px}
+.fcrow input{flex:1;min-width:0;background:#12171d;color:#fff;border:1px solid #3a4759;border-radius:6px;padding:8px;font-size:14px}
+.chips2{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.fcd{border-left:5px solid #888;background:#12171d;border-radius:6px;margin-bottom:4px}
+.fcd.alta{border-color:#2e9e5f}.fcd.media{border-color:#d9a400}.fcd.baja{border-color:#c62828}
+.fcd summary{display:grid;grid-template-columns:62px 26px 74px 1fr 18px;gap:4px;align-items:center;padding:7px 8px;cursor:pointer;list-style:none;font-size:12px}
+.fcd summary::-webkit-details-marker{display:none}
+.fcd .fi{font-size:18px}.fcd .fr{color:#90caf9;font-size:11px}.fcd .fd{font-weight:700}
+.fdet{padding:2px 10px 8px;font-size:11px;color:#cfd8dc}
+.fdh{margin-bottom:4px;color:#ffe082}
+.fdl{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+.hlr{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0}
+.hlr span:last-child{color:#cfd8dc;text-align:right}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:12px}
+.opt select{background:#12171d;color:#fff;border:1px solid #3a4759;border-radius:6px;padding:4px}
+.ab2{display:flex;gap:4px;flex-shrink:0}
+.note{font-size:10px;color:#9aa5b3;margin-top:4px}
+
+/* ===== TiempoMDZ 1.9.3 · diseño mapa protagonista ===== */
+:root{--paper:#101820;--bg:#07182b;--line:#087cc5;--ink:#f3f7fa}
+html,body{height:100%;height:100dvh;overflow:hidden;background:#061426}
+body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
+@font-face{font-family:"TMDZ";src:url("fonts/brand.woff") format("woff");font-weight:800;font-display:swap}
+#appHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;min-height:0;background:linear-gradient(110deg,#031326,#092c50);border-bottom:1px solid #087cc5;z-index:1600;flex-shrink:0}
+#appHead .hl{display:flex;align-items:center;gap:8px;min-width:0}
+#appHead .hIcon{width:28px;height:28px;border-radius:8px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+#appHead .brand{font-size:20px;line-height:1}
+#appHead .bn{font-family:"TMDZ","Inter","Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;color:#fff}
+#appHead .bn b{color:#19c5ff;font-weight:800}
+#appHead .creator{font-size:10px;line-height:1.2;text-align:right;color:#a9c6e8;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
+#appHead .creator b{color:#19c5ff;font-size:11px;font-weight:700}
+#appHead .creator .bk{font-size:9px;color:#8fb3da;letter-spacing:.01em;margin-top:1px}
+#appHead .creator .bk b{font-size:9px;color:#a9c6e8;font-weight:700}
+#appHead .creator a{color:#fff;font-size:11px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:3px}
+#appHead .headActions{display:none!important}
+#mapSearch{display:none;gap:6px;padding:7px;background:#07182b;border-bottom:1px solid #087cc5;flex-shrink:0;z-index:1200}
+#mapSearch.open{display:flex}
+#mapSearch input{flex:1;min-width:0;border:1px solid #168ed1;border-radius:9px;background:#0b2035;color:#fff;padding:10px;font-size:13px}
+#mapSearch button{border:1px solid #168ed1;border-radius:9px;background:#0b4775;color:white;padding:8px 12px;font-size:12px}
+#al{position:absolute;z-index:700;top:8px;left:8px;right:8px;max-height:none;overflow:visible;padding:0;gap:6px;background:transparent;pointer-events:none;display:none}
+#al.alerts-open{display:flex;flex-direction:column;align-items:stretch}
+#al .ac{pointer-events:auto;width:100%;max-width:none;box-sizing:border-box;margin:0;background:rgba(80,0,0,.94);border:1px solid #ff4242;border-radius:14px;box-shadow:0 2px 14px #0009;padding:10px 12px}
+#al .ad{white-space:normal;overflow:visible;max-height:none;line-height:1.35}
+#al .tip{display:block}
+#stat,#chips,#permBar,#legend,#foot{display:none!important}
+#bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:7px 7px 5px;background:#041426;border-top:2px solid #078bd8;flex-shrink:0;z-index:1500;overflow:visible}
+#bar button,#bar select{display:flex!important;align-items:center;justify-content:center;min-width:0;width:100%;min-height:42px;padding:5px 2px;border:1px solid #087cc5;border-radius:11px;background:linear-gradient(145deg,#102e4c,#06182c);color:#fff;font-size:10px;line-height:1.15;white-space:normal;text-align:center}
+#bar #locMe,#bar #fincaDd,#bar #cfgBtn,#bar #sos,#bar #searchToggle{display:flex!important}
+#bar #sos{background:linear-gradient(145deg,#8c101b,#360710);border-color:#fa3346}
+#bar #live.on{background:#075a46;border-color:#19bd83}
+#bar #live{background:#263b4b}
+#bar>span{min-width:0}
+#bar #locBtn,#bar #clouds,#bar #visible,#bar #radar,#bar #rplay,#bar #esc,#bar #nt,#bar #licBtn,#bar #hl,#bar #rt,#bar #layerBtn,#bar #ref,#bar #fcBtn{display:none!important}
+#fincaMenu{position:fixed!important;top:auto!important;left:8px!important;right:8px!important;bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;max-width:360px;max-height:45vh;z-index:5000!important}
+#quickLayers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:5px 7px calc(8px + env(safe-area-inset-bottom,0px));background:#041426;flex-shrink:0}
+#quickLayers button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;padding:5px 2px;border:1px solid #078bd8;border-radius:11px;background:linear-gradient(145deg,#102e4c,#06182c);color:#fff;font-size:10px;line-height:1.1}
+#quickLayers button.on{background:linear-gradient(145deg,#075a46,#092b38);border-color:#24c990}
+#quickLayers button:disabled{opacity:.5}
+#mapWrap{position:relative;flex:1;min-height:100px;z-index:1}
+#map{position:absolute;inset:0;z-index:1}
+#mapWeather{display:none!important}
+#mapWeather button{pointer-events:auto;min-width:92px;padding:9px 10px;border:1px solid #16a9ff;border-radius:12px;background:rgba(3,25,49,.92);color:#fff;font-weight:800;font-size:12px;box-shadow:0 2px 12px #0008}
+#mapWeather button.active{border-color:#ffe066;background:rgba(5,54,83,.96)}
+#mapWeatherInfo{position:absolute;z-index:650;left:8px;right:8px;bottom:8px;max-width:none;padding:9px 11px;border:1px solid #16a9ff;border-radius:13px;background:rgba(3,25,49,.92);color:#fff;font-size:12px;line-height:1.5;box-shadow:0 2px 12px #0008;display:none}
+#mapWeatherInfo.show{display:block}
+#mapWeatherInfo b{color:#78d7ff}
+.modal-bg{padding:8px;align-items:stretch!important;overflow-y:auto}
+.modal-bg.active{align-items:center!important}
+.modal-box{width:100%;max-width:560px;max-height:calc(100dvh - 16px);margin:auto;overflow-y:auto;padding:13px 13px calc(16px + env(safe-area-inset-bottom,0px));border-radius:16px;background:#1a2935;border-color:#385063}
+#licModal{z-index:10001!important}#cfgModal{z-index:9999}
+#licModal .modal-box{max-height:calc(100dvh - 16px);padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+#sourceDetails summary{color:#b9d8ed;font-size:13px;font-weight:750;cursor:pointer;padding:8px 0}
+#sourceDetails .pre{margin-top:6px}#sourceDetails a{font-size:11px;text-decoration:none}
+#layerModal .layerGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#layerModal .layerItem{display:flex;align-items:center;gap:8px;padding:11px;background:#12202b;border:1px solid #344b5c;border-radius:10px;font-size:12px}
+#layerModal .layerItem button{margin-left:auto;border:1px solid #456174;border-radius:8px;background:#253c4e;padding:5px 8px;font-size:11px}
+#layerModal .layerItem small{display:block;color:#a8bac7;font-size:10px}
+@media(min-width:700px){body{max-width:520px;margin:0 auto;border-left:1px solid #304252;border-right:1px solid #304252}}
+</style>
+<link rel="stylesheet" href="ui2.css?v=19">
+<style id="pcLayout">
+/* ===== PC (pantalla ancha + mouse): mapa a pantalla completa y controles agrupados en la esquina inferior izquierda ===== */
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  body,body.mx{max-width:none!important;margin:0!important;border:0!important}
+  body.mx #bar,#bar{position:fixed!important;left:12px;bottom:12px;right:auto;width:auto;z-index:1500;display:grid!important;width:318px!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;padding:7px!important;border:1px solid var(--mx-edge,#1d6fa5)!important;border-radius:18px!important;background:rgba(5,17,31,.93)!important;box-shadow:0 8px 26px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+  body.mx #bar,#bar{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top:1px solid rgba(120,190,255,.18)!important}
+  body.mx #bar>button,body.mx #bar>span>button,body.mx #bar #loc{min-height:44px!important;font-size:9px!important;border-radius:11px!important}
+  body.mx #bar #loc{grid-column:1/4!important;font-size:10px!important;padding:0 6px!important}
+  body.mx #bar #gpsGo{grid-column:4!important}
+  body.mx #bar #fcBtn,body.mx #bar #cfgBtn{grid-column:auto!important}
+  #bar #fincaDd{grid-column:auto}
+  body.mx #bar #sos{grid-column:auto!important}
+  .mx-dock{position:fixed!important;left:12px!important;right:auto!important;bottom:calc(var(--pcBarH,110px) + 12px)!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;border-bottom:0!important;box-shadow:0 -6px 20px rgba(0,0,0,.4)!important;width:318px;max-width:calc(100vw - 24px);flex-wrap:wrap;overflow:visible!important;padding:7px!important;gap:5px!important;border-radius:18px!important;z-index:1490!important}
+  .mx-chip{min-width:56px!important;height:52px!important;flex:0 0 auto}
+  .mx-chip .ic{font-size:19px}.mx-chip .tx{font-size:9px}
+  body.mx #mapWeatherInfo{left:auto!important;right:12px!important;bottom:12px!important;width:380px;max-width:calc(100vw - 420px)}
+  body.mx #fincaMenu{left:12px!important;right:auto!important;width:318px!important;bottom:calc(var(--pcBarH,110px) + 150px)!important}
+  .mx-sheet{left:0;right:0;margin-inline:auto;width:680px;max-width:100%;border-radius:22px 22px 0 0}
+  .mx-hud{max-width:340px}
+  body.mx #al{left:auto!important;right:72px!important;top:8px!important;width:min(500px,calc(100vw - 470px))!important;max-height:46%!important}
+  #foot{font-size:10px}
+}
+</style>
+<style>#testBtn{display:none!important}@media (hover:hover) and (pointer:fine) and (min-width:900px){body #bar #sos,body.mx #bar #sos,#licSos{display:none!important}}</style>
+</head>
+<body>
+
+<header id="appHead"><div class="hl"><img class="hIcon" src="icon-192.png" alt="" width="28" height="28"><span class="brand"><span class="bn">Tiempo<b>MDZ</b></span> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
+<div id="mapSearch"><input id="placeSearch" placeholder="Buscar localidad o provincia (ej. Rafaela, Santa Fe)" autocomplete="off"><button id="placeGo">Buscar</button></div>
+
+<div id="stat">Consultando…</div>
+<div id="permBar"><span>Activá las notificaciones para recibir avisos aunque cierres la app.</span><button id="permBtn">Activar</button></div>
+<div id="chips"></div>
+
+
+
+<div id="mapWrap">
+  <section id="al" aria-live="polite"><div class="ac"><div class="at"><b>Buscando tu ubicación…</b></div><div class="ad">Activá la ubicación para recibir avisos.</div></div></section>
+  <div id="mapWeatherInfo" role="status" aria-live="polite"></div>
+  <div id="map"></div>
+  <div id="legend" aria-hidden="true"></div>
+</div>
+<div id="bar">
+  <select id="loc" aria-label="Lugar a mirar" style="display:none"></select>
+  <button id="gpsGo" type="button" aria-label="Activar el GPS e ir a mi ubicación real">🎯 GPS</button>
+  <button id="locMe" class="on">📍 Mi ubicación</button>
+  <button id="searchToggle" type="button">🔎 Buscar lugar</button>
+  <span style="position:relative;display:inline-block"><button id="fincaDd">🌾 Fincas ▾</button><div id="fincaMenu" style="display:none;position:absolute;left:0;top:100%;margin-top:4px;min-width:210px;max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;z-index:2000;box-shadow:0 6px 20px rgba(0,0,0,.5)"></div></span>
+  <button id="live" class="on" aria-label="Activar o pausar ubicación automática">📡 GPS vivo: SÍ</button>
+  <button id="locBtn">🎯 GPS</button>
+  <button id="clouds" class="on">☁ IR GOES</button>
+  <button id="visible" title="Imagen visible GOES">🌤 Visible</button>
+  <button id="radar">🌧 Radar</button>
+  <button id="rplay" title="Reproducir radar histórico">▶ Radar</button>
+  <button id="esc">🧭 Escape</button>
+  <button id="nt">🔊 Sonido</button>
+  <button id="fcBtn">📅 Pronóstico</button>
+  <button id="cfgBtn">⚙ Avisos</button>
+  <button id="licBtn" style="display:none">🔑 Licencia</button>
+  <button id="hl" title="Estado de la vigilancia">…</button>
+  <button id="sos" class="sos-btn">🆘 SOS</button>
+  <button id="layerBtn">🗺 Capas</button><button id="ref">↻ Actualizar</button>
+  <span id="rt">Cargando…</span>
+</div>
+<nav id="quickLayers" aria-label="Capas y consultas del mapa">
+  <button type="button" data-layer="clouds" id="qClouds" class="on">☁️<span>Nubes</span></button>
+  <button type="button" id="qStorms">⛈<span>Tormentas</span></button>
+  <button type="button" data-layer="radar" id="qRain">🌧<span>Lluvias</span></button>
+  <button type="button" id="qRadarInfo">📡<span>Radar</span></button>
+  <button type="button" id="qWind">💨<span>Viento</span></button>
+  <button type="button" id="qTemp">🌡<span>Temperatura</span></button>
+  <button type="button" data-layer="stn" id="qStn">📍<span>Estaciones</span></button>
+  <button type="button" data-layer="quakes" id="qQuakes">🌎<span>Sismos</span></button>
+  <button type="button" id="qAlerts">🔔<span>Alertas</span></button>
+  <button type="button" id="qForecast">📅<span>14 días</span></button>
+</nav>
+
+
+<!-- Capas del mapa -->
+<div id="layerModal" class="modal-bg"><div class="modal-box">
+<h2>🗺 Qué querés ver en el mapa <button class="close-btn" id="closeLayers">✕</button></h2>
+<p class="note">Activá o desactivá las capas. Podés combinar varias.</p>
+<div class="layerGrid">
+<div class="layerItem">☁️ <span>Nubes infrarrojas<small>GOES · topes nubosos</small></span><button data-layer="clouds">Activar</button></div>
+<div class="layerItem">🌤 <span>Nubes visibles<small>GOES · durante el día</small></span><button data-layer="visible">Activar</button></div>
+<div class="layerItem">🌧 <span>Lluvia<small>Radar de precipitación</small></span><button data-layer="radar">Activar</button></div>
+<div class="layerItem">⏯ <span>Movimiento de lluvia<small>Animación de radar</small></span><button data-layer="rplay">Reproducir</button></div>
+<div class="layerItem">⛈ <span>Tormentas detectadas<small>Células y desplazamiento medido</small><button data-layer="storms">Ver estado</button></span></div>
+<div class="layerItem">📍 <span>Estaciones del campo<small>FePEDI · ISCAMEN · COVIAR · temperatura y rocío</small></span><button data-layer="stn">Activar</button></div>
+<div class="layerItem">🧭 <span>Ruta de escape<small>Solo cuando hay amenaza identificada</small><button data-layer="esc">Activar</button></div>
+</div>
+<div class="sec"><h3>Otras capas</h3><p class="note">Viento, temperatura, heladas, granizo y niebla se mostrarán cuando exista una fuente nacional validada y cobertura suficiente para representarlos en el mapa. No se dibujan datos estimados como si fueran observaciones.</p></div>
+</div></div>
+
+<!-- Fincas -->
+<div id="fincasModal" class="modal-bg">
+  <div class="modal-box">
+    <h2>🌾 Mis fincas <button class="close-btn" id="closeFincas">✕</button></h2>
+    <div id="fincaList"></div>
+    <div class="sec">
+      <div class="pre">
+        <button class="btn g" id="addMap">＋ Agregar tocando el mapa</button>
+        <button class="btn" id="addHere">＋ Usar mi ubicación actual</button>
+      </div>
+      <p class="note">Las alertas de todas tus fincas (y de tu ubicación) llegan aunque la app esté cerrada. Podés borrar una finca cuando quieras.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Avisos -->
+<div id="cfgModal" class="modal-bg">
+  <div class="modal-box">
+    <h2>⚙ Qué avisos querés recibir <button class="close-btn" id="closeCfg">✕</button></h2>
+    <div class="pre">
+      <button class="btn" id="pAll">Todos</button>
+      <button class="btn" id="pNone">Ninguno</button>
+      <button class="btn" id="pCrit">Solo críticos</button>
+    </div>
+    <div class="sec" id="monSec" style="display:none">
+      <h3>🔋 Vigilancia en segundo plano</h3>
+      <label class="row"><input type="checkbox" id="mOn"><span>Avisarme aunque la app esté cerrada<small>Apagada, la app solo avisa mientras la tenés abierta y no gasta batería de fondo.</small></span></label>
+      <div class="opt"><span>Revisar cada<small class="note" style="display:block">Más espaciado = menos batería, pero un aviso puede llegar más tarde.</small></span><select id="mInt"><option value="5">5 minutos (recomendado)</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select></div>
+      <div class="opt"><span>Si no hay internet, avisarme a los<small class="note" style="display:block">Sin internet la app no puede ver tormentas ni sismos nuevos. Cuando vuelve la conexión revisa enseguida.</small></span><select id="oMin"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option></select></div>
+      <p class="note" id="mNote"></p>
+    </div>
+    <div id="typeList"></div>
+
+    <div class="sec">
+      <h3>Ruta de escape</h3>
+      <label class="row"><input type="checkbox" id="oEsc"><span>Sugerir ruta de escape automática<small>Se dibuja en verde en sentido contrario a la tormenta severa o granizo cercano.</small></span></label>
+    </div>
+    <div class="sec">
+      <h3>Umbrales</h3>
+      <div class="opt"><span>Viento fuerte desde (ráfaga)</span><select id="oWind"></select></div>
+      <div class="opt"><span>Sismo desde magnitud</span><select id="oMag"></select></div>
+      <div class="opt"><span>Sismo dentro de</span><select id="oKm"></select></div>
+      <div class="opt"><span>Anticipación de tormentas y contingencias</span><select id="oLead"><option value="45">45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option></select></div>
+      <div class="opt"><span>Riesgo de helada desde</span><select id="oFrost"><option value="0">0 °C</option><option value="1">1 °C</option><option value="2">2 °C</option><option value="3">3 °C</option><option value="4">4 °C</option><option value="5">5 °C</option><option value="6">6 °C</option></select></div>
+      <div class="opt"><span>Cruzar helada y tormentas con estaciones cercanas</span><select id="oStn"><option value="1">Sí</option><option value="0">No</option></select></div>
+      <div class="opt"><span>Radio de las estaciones</span><select id="oStnKm"><option value="10">10 km</option><option value="20">20 km</option><option value="30">30 km</option><option value="50">50 km</option><option value="80">80 km</option></select></div>
+      <div class="opt"><span>Repetir el mismo aviso cada</span><select id="oRep"></select></div>
+    </div>
+    <div class="sec">
+      <h3>Granizo y ecos fuertes del radar (SMN)</h3>
+      <label class="row"><input type="checkbox" id="oRdOn"><span>Avisar por ecos fuertes del radar<small>Mira el radar del SMN cerca de tu ubicación y de tus fincas, cada 5 minutos. Necesita el servidor de datos configurado.</small></span></label>
+      <div class="opt"><span><b>Desde qué intensidad avisar</b></span><b id="oRdVal" style="color:#90caf9;font-size:14px">52 dBZ</b></div>
+      <input type="range" id="oRdDbz" min="35" max="65" step="1" style="width:100%;margin:2px 0">
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#9fb4c8"><span>← Más avisos (más sensible)</span><span>Menos avisos (más exigente) →</span></div>
+      <p class="note" id="oRdTxt" style="margin:6px 0"></p>
+      <div id="oRdLegend" style="font-size:11.5px;margin:4px 0"></div>
+      <p class="note" style="margin:4px 0">¿Qué es dBZ? Es la fuerza con que el radar ve la lluvia o el granizo: cuanto más alto el número, más intenso. El radar no ve el granizo que cae al suelo: avisa que es posible.</p>
+      <div class="opt"><span><b>Avisar si el eco está a menos de</b></span><select id="oRdKm"><option value="10">10 km</option><option value="25">25 km</option><option value="40">40 km</option><option value="60">60 km</option></select></div>
+      <p class="note" id="oRdKmTxt" style="margin:4px 0"></p>
+      <p class="note" id="oRdStat" style="margin:4px 0;color:#9fb4c8"></p>
+    </div>
+    <div class="sec">
+      <h3>Alertas</h3>
+      <label class="row"><input type="checkbox" id="oSound"><span>Sonido en la app abierta</span></label>
+      <label class="row"><input type="checkbox" id="oVib"><span>Vibración</span></label>
+      <p class="note" id="tnNote" style="display:none">Podés desactivar sonido y vibración por separado. Si ambos están apagados, las notificaciones siguen apareciendo en pantalla.</p>
+    </div>
+    <details class="g" id="sourceDetails"><summary>📚 Fuentes oficiales y canales de información</summary>
+      <p class="note">TiempoMDZ prioriza avisos oficiales. Las publicaciones de redes sociales sirven como contexto, pero no disparan alertas automáticas si no se pueden verificar.</p>
+      <div class="pre"><a class="btn" href="https://ssl.smn.gob.ar/CAP/AR.php" target="_blank" rel="noopener">🇦🇷 Alertas SMN (todo el país)</a><a class="btn" href="https://ws2.smn.gob.ar/alertas" target="_blank" rel="noopener">Sistema de alerta temprana</a></div>
+      <div class="pre"><a class="btn" href="https://www.mendoza.gov.ar/contingencias/" target="_blank" rel="noopener">Mendoza · Contingencias</a><a class="btn" href="https://contingencias.mendoza.gov.ar/web1/Alertadeheladas/alertadeheladas.php" target="_blank" rel="noopener">Mendoza · Heladas</a></div>
+      <div class="pre"><a class="btn" href="https://seguridad.sanjuan.gob.ar/" target="_blank" rel="noopener">San Juan · Protección Civil</a><a class="btn" href="https://t.me/s/sisanjuan" target="_blank" rel="noopener">San Juan · Canal oficial</a></div>
+      <div class="pre"><a class="btn" href="https://ramf.formosa.gob.ar/" target="_blank" rel="noopener">Formosa · Red agrometeorológica</a><a class="btn" href="https://agenfor.com.ar/" target="_blank" rel="noopener">Formosa · Agencia oficial</a></div>
+      <div class="pre"><a class="btn" href="https://www.inpres.gob.ar/seismology/xultimos.html" target="_blank" rel="noopener">Sismos · INPRES</a></div>
+      <div class="pre"><a class="btn" href="https://ws2.smn.gob.ar/radar" target="_blank" rel="noopener">Radar SMN / SINARAME</a></div>
+      <p class="note">Las fuentes se consultan según disponibilidad. Una publicación social no genera alertas automáticas sin verificación.</p>
+    </details>
+    <div class="sec">
+      <h3>Notificaciones del dispositivo</h3>
+      <div class="opt"><span id="permTxt"></span><button class="btn g" id="permBtn2">Activar</button></div>
+      <div class="opt"><span>Probar una notificación</span><button class="btn" id="testBtn">Enviar prueba</button></div>
+      <div class="opt" id="nvRow1" style="display:none"><span>Permisos de la alarma (ubicación, batería, No molestar)</span><button class="btn g" id="nvSetup">Revisar</button></div>
+      <div class="plist" id="permList" style="display:none"></div>
+      <p class="msg" id="nvMsg1"></p>
+      <div class="opt" id="nvAppRow" style="display:none"><span class="note">¿Android no te muestra la pantalla de algún permiso?</span><button class="btn" id="nvApp">Ajustes de la app</button></div>
+      <div class="opt" id="nvRow2" style="display:none"><span>Probar alarma: suena a los 10 s, apagá la pantalla</span><button class="btn" id="nvTest">Probar</button></div>
+      <p class="msg" id="nvMsg2"></p>
+      <p class="note" id="bgTxt"></p>
+    </div>
+    <div class="sec">
+      <h3>Pruebas, licencia y funcionamiento</h3>
+      <div class="opt" style="display:block"><span>Sonido de cada aviso</span><div id="sndList" class="sndList"></div><p class="note">Cada tipo de aviso tiene su propio sonido. Tocá uno para oírlo.</p></div>
+      <div class="opt"><span>Estado de licencia y planes</span><button class="btn" id="openLicense">🔑 Ver licencia</button></div>
+      <p class="note">Las pruebas están identificadas como pruebas y no representan una alerta meteorológica real. Las condiciones de licencia y atribución de los proveedores limitan el uso de sus datos.</p>
+    </div>
+    <div class="sec" id="hlSec" style="display:none">
+      <h3>Estado de la vigilancia</h3>
+      <div id="hlList"></div>
+      <div class="opt"><span>Probar conexión ahora<small class="note" style="display:block">Se prueba sola en cada revisión. Si falla 3 veces seguidas te avisa con una notificación.</small></span><button class="btn" id="hlTest">Probar</button></div>
+      <p class="msg" id="hlMsg"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Pronóstico 14 días -->
+<div id="fcModal" class="modal-bg">
+  <div class="modal-box">
+    <h2>📅 Pronóstico a 14 días <button class="close-btn" id="fcClose">✕</button></h2>
+    <div class="fcrow"><input id="fcQ" placeholder="Localidad de Argentina (ej: Luján de Cuyo)" autocomplete="off"><button class="btn g" id="fcGo">Buscar</button></div>
+    <div class="chips2"><button class="btn" id="fcHere">📍 Mi ubicación</button><span id="fcQuick" style="display:contents"></span></div>
+    <div class="chips2" id="fcRes"></div>
+    <p class="note" id="fcPlace" style="font-size:13px;color:#fff;margin:2px 0 4px"></p>
+    <p class="msg" id="fcMsg"></p>
+    <div id="fcList"></div>
+    <p class="note" id="fcSrc"></p>
+    <p class="note">🟢 los modelos coinciden · 🟡 diferencias moderadas · 🔴 pocas fuentes o no coinciden. Pasados ~10 días quedan pocos modelos: tomá esos días como tendencia, no como certeza.</p>
+  </div>
+</div>
+
+<!-- Licencia -->
+<div id="licModal" class="modal-bg">
+  <div class="modal-box">
+    <h2>🔑 Licencia TiempoMDZ <button class="close-btn" id="licClose">✕</button></h2>
+    <p class="msg" id="licStatus"></p>
+    <div id="licPlans"></div>
+    <div class="sec">
+      <h3>1 · Pedí tu licencia</h3>
+      <p class="note" style="margin-top:0">Elegí un plan, pagá y mandanos este ID (el botón de WhatsApp ya lo incluye). Te enviamos una clave que sirve solo en este equipo.</p>
+      <div class="devid" id="licDev">····-····</div>
+      <div class="pre"><button class="btn" id="licCopy">Copiar ID</button></div>
+    </div>
+    <div class="sec">
+      <h3>2 · Pegá la clave que te enviamos</h3>
+      <textarea id="licKey" placeholder="CMDZ1.…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="pre" style="margin-top:6px"><button class="btn" id="licPaste">📋 Pegar</button><button class="btn g" id="licGo">Activar</button></div>
+      <p class="msg" id="licMsg"></p>
+    </div>
+    <button class="btn r" id="licSos" style="display:none;width:100%;margin-top:6px">🚨 Emergencias / guía SOS (siempre disponible)</button>
+  </div>
+</div>
+
+<!-- SOS -->
+<div id="sosModal" class="modal-bg">
+  <div class="modal-box">
+    <h2 class="red">🚨 EMERGENCIAS <button class="close-btn" id="closeSos">✕</button></h2>
+    <a href="tel:911" class="sos-call">📞 LLAMAR AL 911</a>
+    <div class="tel-grid">
+      <a href="tel:911" class="tel-item"><strong>Emergencias / Defensa Civil</strong> 911</a>
+      <a href="tel:100" class="tel-item"><strong>Bomberos</strong> 100</a>
+      <a href="tel:101" class="tel-item"><strong>Policía</strong> 101</a>
+      <a href="tel:107" class="tel-item"><strong>Emergencias médicas</strong> 107</a>
+      <a href="tel:08003333672" class="tel-item"><strong>EDEMSA (cables / luz)</strong> 0800-333-3672</a>
+    </div>
+    <button class="share" id="shareLoc">📍 Enviar mi ubicación (WhatsApp / SMS)</button>
+    <div id="guide"></div>
+    <p class="note">Si estás en peligro inmediato llamá primero y leé después. Esta guía es orientativa.</p>
+  </div>
+</div>
+
+<script src="leaflet/leaflet.js"></script><script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>')</script>
+<script src="proxy.js?v=6"></script>
+<script src="detect.js?v=33"></script>
+<script src="observed.js?v=4"></script>
+<script src="smn.js?v=1"></script>
+<script src="config.js?v=41"></script>
+<script src="forecast.js?v=30"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let cfg=mergeCfg(LS.get('climaCfg',{}));
+if(cfg.frostV!==3){if(Number(cfg.frostC)===2)cfg.frostC=3;cfg.frostV=3;LS.set('climaCfg',cfg)}   // el umbral de helada por defecto pasó de 2 a 3 °C
+let pos=LS.get('lastPos',{lat:-32.8895,lon:-68.8458}), located=false, last=null, quakes=[], live=LS.get('gpsLive',true), watchId=null;
+let fincas=LS.get('fincas',null);
+if(!fincas){ // migración de la versión anterior
+  const old=LS.get('finca',null);
+  fincas=old?[{id:'f'+Date.now().toString(36),name:'Mi finca',lat:old.lat,lon:old.lon}]:[];
+  LS.set('fincas',fincas);
+}
+let selId=LS.get('selLoc','gps');
+if(selId!=='gps'&&!fincas.some(f=>f.id===selId))selId='gps';
+let mainEv=[],othEv=[],mainOfficialEv=[],othOfficialEv=[],curEvents=[],escapeInfo=null,dismissed={},manualEsc=false,addMode=false;
+
+let GPS_NAME=LS.get('gpsName','Mi ubicación');
+let gpsNameKey='';
+// Pone el nombre del lugar (Godoy Cruz, Rosario…) en vez de "Mi ubicación", según las coordenadas del GPS o del punto elegido
+async function updateGpsName(lat,lon){
+  const k=lat.toFixed(2)+','+lon.toFixed(2);if(k===gpsNameKey)return;
+  try{
+    const n=await geoName(lat,lon);
+    if(!n||k===gpsNameKey&&n===GPS_NAME)return;
+    gpsNameKey=k;
+    if(n!==GPS_NAME){GPS_NAME=n;LS.set('gpsName',n);buildLocSelect();pushState();syncLocUI&&syncLocUI()}
+  }catch(e){}
+}
+const stnX=(e,l)=>{let r=window.stnCross?window.stnCross(e,l,cfg):e;return window.radarCross?window.radarCross(r,l,cfg):r};
+const monitored=()=>[{id:'gps',name:GPS_NAME,lat:pos.lat,lon:pos.lon},...fincas];
+const curLoc=()=>selId==='gps'?{id:'gps',name:GPS_NAME,lat:pos.lat,lon:pos.lon}:(fincas.find(f=>f.id===selId)||{id:'gps',name:GPS_NAME,lat:pos.lat,lon:pos.lon});
+const cur=()=>curLoc();
+
+/* ---------- Mapa ---------- */
+const overlay=L.layerGroup();
+const fgroup=L.layerGroup();
+const map=L.map('map',{zoomControl:false}).setView([pos.lat,pos.lon],10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+overlay.addTo(map);fgroup.addTo(map);
+const me=L.circleMarker([pos.lat,pos.lon],{radius:9,color:'#fff',weight:3,fillColor:'#1976d2',fillOpacity:1}).addTo(map);
+
+function drawFincas(){
+  fgroup.clearLayers();
+  fincas.forEach(f=>{
+    L.circleMarker([f.lat,f.lon],{radius:9,color:'#fff',weight:3,fillColor:'#2e7d4f',fillOpacity:1}).addTo(fgroup)
+      .bindTooltip('🌾 '+f.name).on('click',()=>{selId=f.id;LS.set('selLoc',selId);buildLocSelect();clearEsc();analyze(true)});
+  });
+}
+function syncLocUI(){
+  const f=fincas.find(x=>x.id===selId);
+  $('locMe').classList.toggle('on',selId==='gps');
+  $('fincaDd').classList.toggle('on',!!f);
+  $('fincaDd').textContent='🌾 '+(f?f.name:'Fincas')+' ▾';
+  const m=$('fincaMenu');m.innerHTML='';
+  const add=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;
+    b.style.cssText='display:block;width:100%;max-width:none;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font-size:13px';
+    b.onclick=e=>{e.stopPropagation();m.style.display='none';fn()};m.appendChild(b)};
+  fincas.forEach(x=>add('🌾 '+x.name,()=>{$('loc').value=x.id;$('loc').onchange();syncLocUI()}));
+  add('⚙ Administrar fincas…',()=>{buildFincaList();$('fincasModal').classList.add('active')});
+}
+$('locMe').onclick=()=>{$('loc').value='gps';$('loc').onchange();syncLocUI()};
+$('fincaDd').onclick=e=>{e.stopPropagation();const m=$('fincaMenu');m.style.display=m.style.display==='block'?'none':'block'};
+document.addEventListener('click',()=>{$('fincaMenu').style.display='none'});
+function buildLocSelect(){
+  const s=$('loc');s.innerHTML='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(v===selId)o.selected=true;s.appendChild(o)};
+  add('gps','📍 '+GPS_NAME);
+  fincas.forEach(f=>add(f.id,'🌾 '+f.name));
+  syncLocUI();
+}
+$('loc').onchange=()=>{
+  selId=$('loc').value;LS.set('selLoc',selId);clearEsc();
+  const l=curLoc();map.setView([l.lat,l.lon],10);analyze(true);
+};
+function fincaLimitOk(){const m=cmLimits().fincas;if(fincas.length>=m){alert('Tu licencia '+(cmTier()==='pro'?'Pro':'Básica')+' permite hasta '+m+' fincas guardadas.'+(cmTier()==='pro'?'':'\nCon la licencia Pro podés guardar más. Tocá la etiqueta de licencia, arriba, para verla.'));return false}return true}
+function saveFincas(){LS.set('fincas',fincas);drawFincas();buildLocSelect();buildFincaList();pushState()}
+drawFincas();buildLocSelect();
+
+async function fetchWithTimeout(url,ms=6000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});clearTimeout(t);return r}catch(e){clearTimeout(t);throw e}
+}
+
+/* ---------- Capa IR (NASA GIBS – GOES-East banda 13, coloreada) ---------- */
+const IR_URL='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/default/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png?t={b}';
+let irOn=true,irErr=0;
+const bucket=()=>Math.floor(Date.now()/600000);
+const irL=L.tileLayer(IR_URL,{b:bucket(),opacity:.65,maxNativeZoom:6,maxZoom:18,zIndex:3,attribution:'NASA GIBS / GOES'});
+irL.on('tileerror',()=>{irErr++;if(irErr===6)$('rt').textContent='IR: sin datos'});
+irL.on('tileload',()=>{if(irErr>0&&irErr<6)irErr=0});
+irL.addTo(map);$('legend').style.display='block';
+function refreshIR(){irErr=0;irL.options.b=bucket();irL.redraw()}
+$('clouds').onclick=()=>{
+  irOn=!irOn;$('clouds').classList.toggle('on',irOn);
+  if(irOn){irL.addTo(map);$('legend').style.display='block';refreshIR()}else{map.removeLayer(irL);$('legend').style.display=visibleOn?'block':'none'}
+};
+
+/* GOES visible Band 2 (solo luz diurna): se puede superponer con IR para comparar. */
+const VIS_URL='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band2_Red_Visible_1km/default/default/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png?t={b}';
+let visibleOn=false,visErr=0;
+const visL=L.tileLayer(VIS_URL,{b:bucket(),opacity:.48,maxNativeZoom:6,maxZoom:18,zIndex:4,attribution:'NASA GIBS / GOES Band 2 visible'});
+visL.on('tileerror',()=>{visErr++;if(visErr===5)$('rt').textContent='GOES visible: sin datos (puede ser de noche)'});
+$('visible').onclick=()=>{visibleOn=!visibleOn;$('visible').classList.toggle('on',visibleOn);if(visibleOn){visL.addTo(map);visL.options.b=bucket();visL.redraw();$('legend').style.display='block'}else{map.removeLayer(visL);if(!irOn)$('legend').style.display='none'}};
+
+/* ---------- Radar (RainViewer) ---------- */
+// RainViewer limita a 100 pedidos por minuto y por IP: se muestra UN solo cuadro (el más reciente);
+// tocando la hora (arriba a la derecha) se retrocede de a un cuadro.
+let frames=[],idx=0,radarOn=false,radarLayer=null,radarErr=0,radarHost='',radarTimer=null,radarDataAt=0,radarLoading=null;
+async function ensureRadarFrames(force){
+  if(!force&&frames.length&&Date.now()-radarDataAt<5*60000)return frames;
+  if(radarLoading)return radarLoading;
+  radarLoading=(async()=>{
+    const r=await (await fetchWithTimeout('https://api.rainviewer.com/public/weather-maps.json',10000)).json();
+    const past=(r.radar&&r.radar.past)||[];
+    if(!past.length)throw new Error('Radar sin imágenes históricas');
+    frames=past;radarHost=r.host||'https://tilecache.rainviewer.com';radarDataAt=Date.now();
+    return frames;
+  })().finally(()=>{radarLoading=null});
+  return radarLoading;
+}
+function radarShow(i){
+  idx=i;
+  if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}
+  const f=frames[i];if(!f)return;
+  radarErr=0;
+  radarLayer=L.tileLayer(radarHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:.7,maxNativeZoom:7,maxZoom:18,zIndex:5,attribution:'RainViewer'});
+  radarLayer.on('tileerror',()=>{radarErr++;if(radarErr===4)$('rt').textContent='Radar: límite o sin datos'});
+  radarLayer.on('tileload',()=>{if(radarErr>0&&radarErr<4)radarErr=0});
+  radarLayer.addTo(map);
+  const d=new Date(f.time*1000);
+  $('rt').textContent='Radar '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})+(i<frames.length-1?' · tocá: más nuevo':' · tocá: anterior');
+}
+async function loadRadar(){
+  try{
+    const past=await ensureRadarFrames(true);
+    radarShow(past.length-1);
+  }catch(e){$('rt').textContent='Radar s/red'}
+}
+function stopRadarAnimation(){if(radarTimer){clearInterval(radarTimer);radarTimer=null}$('rplay').textContent='▶ Animar';$('rplay').classList.remove('on')}
+function clearRadar(){stopRadarAnimation();if(radarLayer){map.removeLayer(radarLayer);radarLayer=null}frames=[]}
+$('radar').onclick=()=>{radarOn=!radarOn;$('radar').classList.toggle('on',radarOn);if(radarOn)loadRadar();else clearRadar()};
+$('rplay').onclick=()=>{if(!radarOn){radarOn=true;$('radar').classList.add('on');loadRadar().then(()=>startRadarAnimation());return}if(radarTimer){stopRadarAnimation();return}startRadarAnimation()};
+function startRadarAnimation(){if(frames.length<2)return;stopRadarAnimation();$('rplay').textContent='Ⅱ Pausar';$('rplay').classList.add('on');idx=0;radarShow(idx);radarTimer=setInterval(()=>{idx=(idx+1)%frames.length;radarShow(idx)},900)}
+$('rt').onclick=()=>{if(radarOn&&frames.length)radarShow(idx>0?idx-1:frames.length-1)};
+
+/* ---------- Geometría ---------- */
+const BR=[0,45,90,135,180,225,270,315],RING=[30,70];
+const rad=d=>d*Math.PI/180;
+const dest=(la,lo,b,k)=>[la+k/111*Math.cos(rad(b)),lo+k/111*Math.sin(rad(b))/Math.cos(rad(la))];
+
+/* ---------- Sonido / notificaciones ---------- */
+const SND_ORDER=['quake','hail','stormStrong','stormApproach','zonda','wind','frost','stormWeak'];
+const SND_NAMES={quake:['🏛️','Sismo'],hail:['🧊','Granizo'],stormStrong:['⛈️','Tormenta fuerte'],stormApproach:['🌩️','Tormenta en camino'],zonda:['🌬️','Zonda'],wind:['💨','Viento fuerte'],frost:['❄️','Helada'],stormWeak:['🌦️','Lluvia débil']};
+let sndEl=null;
+function playSound(type){
+  try{if(sndEl){sndEl.pause();sndEl=null}}catch(e){}
+  try{const a=new Audio('sounds/'+(SND_ORDER.includes(type)?type:'stormStrong')+'.ogg');a.volume=1;sndEl=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function beep(type){
+  if(cfg.sound)playSound(type);
+  if(cfg.vibrate&&navigator.vibrate){try{navigator.vibrate([300,150,300,150,400])}catch(e){}}
+}
+function syncSoundBtn(){$('nt').textContent=cfg.sound?'🔊 Sonido':'🔇 Sonido';$('nt').classList.toggle('on',cfg.sound)}
+$('nt').onclick=()=>{cfg.sound=!cfg.sound;saveCfg();syncSoundBtn();if(cfg.sound)beep('stormStrong')};
+
+async function showNotif(e){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const n=notifOptions(e,cfg);
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(n.title,n.opts)}
+  catch(x){try{const o=Object.assign({},n.opts);delete o.actions;new Notification(n.title,o)}catch(y){}}
+}
+async function notifyEvents(ev){
+  const n=LS.get('climaNotified',{}),now=Date.now();let any=false;
+  let top=null,topEv=null;
+  for(const e of ev){if(!shouldNotify(n,e,cfg,now))continue;any=true;await showNotif(e);if(top===null||SND_ORDER.indexOf(e.type)<SND_ORDER.indexOf(top)){top=e.type;topEv=e}}
+  pruneNotified(n,ev);LS.set('climaNotified',n);
+  if(any){beep(top)}
+  pushState();
+}
+
+async function pushState(){
+  if(window.AndroidBridge){try{AndroidBridge.saveState(JSON.stringify({cfg:cfg,locs:monitored().map(l=>({id:l.id,name:l.name,lat:l.lat,lon:l.lon}))}))}catch(e){}}
+  if(!('serviceWorker' in navigator))return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    if(reg.active)reg.active.postMessage({type:'state',cfg,locs:monitored().map(l=>({name:l.name,lat:l.lat,lon:l.lon})),notified:LS.get('climaNotified',{})});
+  }catch(e){}
+}
+function saveCfg(){LS.set('climaCfg',cfg);pushState()}
+
+/* ---------- Ruta de escape (opuesta a la amenaza) ---------- */
+let routeL=null,escM=null,escKey=null;
+function clearEsc(){if(routeL){map.removeLayer(routeL);routeL=null}if(escM){map.removeLayer(escM);escM=null}escKey=null;escapeInfo=null;$('legend').classList.remove('escape-on')}
+async function drawEscape(P,esc){
+  if(esc==null){if(routeL||escapeInfo){clearEsc();renderCards()}return}
+  const key=[P.lat.toFixed(2),P.lon.toFixed(2),Math.round(esc/15)].join();
+  if(key===escKey&&routeL)return;
+  clearEsc();escKey=key;
+  const to=dest(P.lat,P.lon,esc,25);
+  const info={dir:bearingName(esc),km:25,min:null,straight:true};
+  let end=to;
+  try{
+    const r=await (await fetchWithTimeout('https://router.project-osrm.org/route/v1/driving/'+P.lon+','+P.lat+';'+to[1]+','+to[0]+'?overview=full&geometries=geojson',6000)).json();
+    const rt=r.routes[0],cs=rt.geometry.coordinates;
+    routeL=L.geoJSON(rt.geometry,{style:{color:'#00e676',weight:6,opacity:.9}}).addTo(map);
+    end=[cs[cs.length-1][1],cs[cs.length-1][0]];
+    info.km=Math.round(rt.distance/1000);info.min=Math.round(rt.duration/60);info.straight=false;
+  }catch(e){
+    routeL=L.polyline([[P.lat,P.lon],to],{color:'#00e676',weight:5,dashArray:'4 8'}).addTo(map);
+  }
+  escM=L.circleMarker(end,{radius:9,color:'#fff',weight:3,fillColor:'#00e676',fillOpacity:1}).addTo(map).bindTooltip('Zona más segura');
+  escapeInfo=info;$('legend').classList.add('escape-on');renderCards();
+}
+$('esc').onclick=()=>{
+  manualEsc=!manualEsc;$('esc').classList.toggle('on',manualEsc);
+  if(manualEsc&&last){
+    const any=last.slice(1).some(p=>stormClass(p.c.weather_code,p.c.precipitation,p.c));
+    if(!any){alert('No hay tormentas en un radio de 100 km: no hace falta ruta de escape.');manualEsc=false;$('esc').classList.remove('on');return}
+  }
+  if(!manualEsc)clearEsc();
+  render();
+};
+
+/* ---------- Análisis ---------- */
+let lastRun=0,retryT=null,lastKey='',stale=false,radarTrack=null,radarTracksByLoc={};
+function setStat(t,bad){const s=$('stat');s.textContent=t;s.className=bad?'bad':''}
+const hhmm=()=>new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+
+function steeringWind(hourly){
+  hourly=hourly||{};const vectors=[];
+  [700,500].forEach(level=>{
+    const sp=hourly['wind_speed_'+level+'hPa'],dr=hourly['wind_direction_'+level+'hPa'];
+    if(!sp||!dr||sp[0]==null||dr[0]==null)return;
+    const toward=(Number(dr[0])+180)%360,rr=toward*Math.PI/180,kmh=Number(sp[0]);
+    if(Number.isFinite(kmh)&&kmh>0)vectors.push({x:Math.sin(rr)*kmh,y:Math.cos(rr)*kmh,level,kmh,toward});
+  });
+  if(!vectors.length)return null;
+  const x=vectors.reduce((a,v)=>a+v.x,0)/vectors.length,y=vectors.reduce((a,v)=>a+v.y,0)/vectors.length;
+  return {bearing:(Math.atan2(x,y)*180/Math.PI+360)%360,speed:Math.hypot(x,y),levels:vectors.map(v=>v.level)};
+}
+function directionDifference(a,b){let d=Math.abs(Number(a)-Number(b))%360;return Math.min(d,360-d)}
+function attachTrackCorroboration(track,hourly,cloud,goesMotion){
+  if(!track)return track;
+  track.goes=cloud&&cloud[0]||null;
+  track.goesConfirmed=!!(track.goes&&track.goes.min!=null&&track.goes.min<=-40);
+  track.goesMotion=goesMotion&&goesMotion.available?goesMotion:null;
+  track.goesMotionConfirmed=false;
+  if(track.goesMotion&&track.bearing!=null){
+    const d=directionDifference(track.bearing,track.goesMotion.bearing);
+    const separation=Math.hypot((track.latestX||0)-(track.goesMotion.latestX||0),(track.latestY||0)-(track.goesMotion.latestY||0));
+    track.goesMotionDifference=Math.round(d);track.goesMotionSeparationKm=Math.round(separation);
+    track.goesMotionAgreement=d<=60&&separation<=80?'coincide':d<=90&&separation<=120?'parcial':'diverge';
+    track.goesMotionConfirmed=track.goesMotionAgreement==='coincide';
+    if(track.goesMotionAgreement==='diverge')track.confidence='baja';
+    else if(track.goesMotionConfirmed&&track.confidence==='media')track.confidence='alta';
+  }
+  const sw=steeringWind(hourly);track.steering=sw;
+  if(sw&&track.bearing!=null){track.windDifference=directionDifference(sw.bearing,track.bearing);track.windAgreement=track.windDifference<=45?'coincide':track.windDifference<=90?'parcial':'diverge';}
+  return track;
+}
+function trackingEvent(track,place){
+  if(!cmCan('approach'))return null; // aviso de tormenta en trayectoria: solo plan Pro
+  // Para emitir alerta de aproximación se exige doble observación: radar + movimiento GOES IR.
+  if(!track||!track.available||!track.detected||!track.approaching||track.confidence==='baja'||!track.goesConfirmed||!track.goesMotionConfirmed)return null;
+  const lead=Math.max(30,Math.min(90,Number(cfg.alertLeadMin)||60));
+  if(track.distanceKm>200||track.etaMin==null||track.etaMin>lead)return null;
+  if(track.distanceKm<30&&track.etaMin<30)return null;
+  const steering=track.steering?' El viento en altura '+(/^coincide$/.test(track.windAgreement)?'empuja hacia acá':/parcial/.test(String(track.windAgreement))?'empuja parcialmente hacia acá':'no empuja claramente hacia acá')+'.':'';
+  if(hailTop(track.goes&&track.goes.min)&&cfg.notify.hail!==false)return {type:'hail',level:3,title:'Se acerca tormenta fuerte con posible granizo',place,
+    say:'Atención. Se acerca una tormenta fuerte con posible granizo. Llegaría en unos '+track.etaMin+' minutos. Poné el vehículo bajo techo y alejate de las ventanas.'+(track.rayosNote?track.rayosNote.say:''),
+    key:'radar-track:'+place,detail:'Se acerca una tormenta fuerte con posible granizo: está a '+track.distanceKm+' kilómetros, viene del '+bearingName((track.bearing+180)%360)+' a '+track.speedKmh+' kilómetros por hora y llegaría en unos '+track.etaMin+' minutos. Poné el vehículo bajo techo y alejate de las ventanas. El radar y el satélite coinciden. Es una estimación: puede cambiar.'+(track.rayosNote?track.rayosNote.text:'')};
+  return {type:'stormApproach',level:2,title:'Tormenta en trayectoria hacia la ubicación',place,
+    key:'radar-track:'+place,detail:'Hay una tormenta en camino hacia vos: está a '+track.distanceKm+' km, viene del '+bearingName((track.bearing+180)%360)+' a '+track.speedKmh+' km/h y llegaría en unos '+track.etaMin+' minutos (pasaría a '+track.missKm+' km). El radar y el satélite coinciden. Confianza '+track.confidence+'.'+steering+' Es una estimación: puede cambiar.'};
+}
+async function buildTrackForLocation(loc,hourly){
+  const tr=await buildTrackBase(loc,hourly);
+  try{if(tr&&tr.cellLat!=null&&hailTop(tr.goes&&tr.goes.min))tr.rayosNote=await rayosFor(tr.cellLat,tr.cellLon)}catch(e){}
+  return tr;
+}
+async function buildTrackBase(loc,hourly){
+  try{
+    const f=await ensureRadarFrames(false);
+    const tr=await trackRadarMotion(loc,f,radarHost);
+    if(tr&&tr.cellLat!=null){
+      tr.radarAvailable=true;
+      const target={x:tr.latestX,y:tr.latestY};
+      const [cloud,gm]=await Promise.all([fetchCloudTops([[tr.cellLat,tr.cellLon]]),trackGoesCloudMotion(loc,target)]);
+      return attachTrackCorroboration(tr,hourly,cloud,gm);
+    }
+    const gm=await trackGoesCloudMotion(loc);
+    if(gm&&gm.available){const onlyGoes=Object.assign({available:true,detected:true,radarAvailable:false,source:'GOES IR',reason:'Movimiento nuboso GOES medido; sin eco de radar confirmado no se calcula ETA de impacto.'},gm,{goesMotion:gm,goesMotionConfirmed:false});const out=attachTrackCorroboration(onlyGoes,hourly,null,gm);out.goesMotionConfirmed=false;out.goesMotionAgreement=null;return out}
+    return attachTrackCorroboration(tr,hourly,null,null);
+  }catch(e){return {available:false,reason:(e&&e.message)||'Radar/GOES no disponible'}}
+}
+
+// Con la app abierta la vigilancia de fondo no corre: la app le pasa a la notificación fija el clima de tu ubicación
+async function pushWx(){
+  try{
+    if(!window.AndroidBridge||!AndroidBridge.saveWx||selId!=='gps'||!last||!last[0]||!last[0].c)return;
+    const P=cur(),wx=await buildWx(last[0].c,{name:P.name,lat:P.lat,lon:P.lon},mainEv||[]);
+    if(wx)AndroidBridge.saveWx(JSON.stringify(wx));
+  }catch(e){}
+}
+async function analyze(force){
+  const P=cur();
+  // El servicio gratuito tiene un límite diario: se ahorran pedidos (5 min entre análisis, 1 min si es manual;
+  // se salta la espera solo si cambió el lugar o te moviste más de ~10 km)
+  const key=selId+'|'+(Math.round(P.lat*10)/10)+','+(Math.round(P.lon*10)/10);
+  if(last&&!stale&&key===lastKey&&Date.now()-lastRun<(force?60000:300000))return;
+  lastRun=Date.now();
+  if(selId==='gps')updateGpsName(P.lat,P.lon);
+  // Arranque rápido: si hay datos guardados de este lugar (menos de 3 h), se muestran al instante mientras se actualiza
+  if(!last){const cc0=LS.get('climaCache',null);if(cc0&&cc0.key===key&&Date.now()-cc0.ts<3*3600e3&&cc0.last){last=cc0.last;quakes=cc0.quakes||[];stale=true;try{await render()}catch(x){}setStat('Mostrando datos guardados · actualizando…',false)}}
+  const pts=[[P.lat,P.lon,0,0]];
+  RING.forEach(k=>BR.forEach(b=>{const p=dest(P.lat,P.lon,b,k);pts.push([p[0],p[1],b,k])}));
+  let ok=false;
+  try{
+    const [a,q,ra,ct,official]=await Promise.all([
+      fetchWeather([[P.lat,P.lon]],{full:true,hourly:true}),
+      fetchUSGS(P,cfg).catch(()=>[]),
+      fetchWeather(pts.slice(1),{full:false,hourly:false}).catch(()=>null),
+      fetchCloudTops(pts),
+      fetchOfficialAlertsForPoint(P).catch(()=>[]),
+      fetchMetars(false).catch(()=>{}),fetchRadarTimeline().catch(()=>null)
+    ]);
+    const rc=Array.isArray(a)?a[0]:a;
+    if(rc&&rc.current)attachCloudTops([rc],ct?[ct[0]]:null);
+    if(ra)attachCloudTops(Array.isArray(ra)?ra:[ra],ct?ct.slice(1):null);
+    try{await Promise.race([attachObserved([rc],[P]),new Promise(r=>setTimeout(r,7000))])}catch(e){}
+    if(!rc||!rc.current)throw new Error('respuesta sin datos');
+    quakes=q;mainOfficialEv=official||[];
+    last=[{b:0,k:0,lat:P.lat,lon:P.lon,c:rc.current,h:rc.hourly}];
+    const rr=ra?(Array.isArray(ra)?ra:[ra]):[];
+    rr.forEach((d,i)=>{const p=pts[i+1];if(d&&d.current&&p)last.push({b:p[2],k:p[3],lat:p[0],lon:p[1],c:d.current})});
+    radarTrack=await buildTrackForLocation(P,rc.hourly);radarTracksByLoc[P.id]=radarTrack;
+    ok=true;stale=false;lastKey=key;
+    LS.set('climaCache',{ts:Date.now(),key:key,last:last,quakes:quakes});
+    clearTimeout(retryT);retryT=null;
+    const trackLabel=radarTrack&&radarTrack.available&&radarTrack.detected?(radarTrack.radarAvailable===false?' · movimiento nuboso GOES medido, radar sin confirmar':radarTrack.approaching?' · radar '+radarTrack.speedKmh+' kilómetros por hora / '+radarTrack.confidence+(radarTrack.goesConfirmed?' · topes GOES confirmados':' · topes GOES sin confirmar')+(radarTrack.goesMotionConfirmed?' · movimiento GOES coincide':radarTrack.goesMotion?' · movimiento GOES no coincide':' · movimiento GOES no disponible'):' · eco radar detectado'):' · trayectoria radar/GOES no confirmada';
+    setStat('Actualizado '+hhmm()+' · '+P.name+(weatherSource?' · fuente: '+weatherSource:'')+(ct?' + GOES IR':'')+trackLabel+' · avisos SMN: '+(window.officialAlertsStatus||'consultando'),false);
+  }catch(e){
+    console.error(e);
+    const msg=(e&&e.message)||'error';
+    const lim=/limit/i.test(msg);
+    const why=(e&&e.name==='AbortError')?'tiempo agotado':(lim?'todas las fuentes de clima alcanzaron su límite':msg);
+    const wait=lim?10:2;
+    let cacheTs=0;
+    if(!last){
+      const cc=LS.get('climaCache',null);
+      if(cc&&cc.key===key&&Date.now()-cc.ts<3*3600e3){last=cc.last;quakes=cc.quakes||[];stale=true;cacheTs=cc.ts;try{await render()}catch(x){}}
+    }
+    setStat((last?(stale&&cacheTs?'Datos viejos de '+new Date(cacheTs).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'Último dato '+hhmm()):'Sin datos')+' · '+why+' · reintento en '+wait+' min',true);
+    if(!last){
+      $('al').innerHTML='';
+      const d=document.createElement('div');d.className='ac l1';
+      d.innerHTML='<div class="at"><b>Sin datos del servicio de clima</b></div><div class="ad"></div>';
+      d.querySelector('.ad').textContent=lim?'Todas las fuentes de clima (Open-Meteo, MET Norway y wttr.in) alcanzaron su límite o no respondieron. Se reintenta automáticamente cada 10 minutos.':'Se reintenta automáticamente cada 2 minutos. ('+why+')';
+      $('al').appendChild(d);
+    }
+    clearTimeout(retryT);retryT=setTimeout(()=>analyze(true),wait*60000);
+    if(window.AndroidBridge){try{const reg=await navigator.serviceWorker.ready;if('sync' in reg)reg.sync.register('clima-check')}catch(x){}}
+  }
+  if(ok){
+    try{await render();pushWx();checkOthers().catch(()=>{})}
+    catch(e){
+      console.error(e);setStat('Error interno: '+((e&&e.message)||e),true);
+      $('al').innerHTML='';
+      const d=document.createElement('div');d.className='ac l1';
+      d.innerHTML='<div class="at"><b>Error al mostrar los datos</b></div><div class="ad"></div>';
+      d.querySelector('.ad').textContent=String((e&&e.message)||e)+' — recargá la página; si sigue, pasame este texto.';
+      $('al').appendChild(d);
+    }
+  }
+  if(window.AndroidBridge){try{AndroidBridge.reportCheck(ok)}catch(e){}}
+  pushState();
+}
+
+// Revisa en paralelo las demás ubicaciones (tu ubicación y el resto de las fincas)
+async function checkOthers(){
+  const list=monitored().filter(l=>l.id!==selId);
+  if(!list.length){othEv=[];combine();return}
+  const lp=list.map(l=>[l.lat,l.lon]);
+  const [arr,ct,official]=await Promise.all([fetchWeather(lp,{full:true,hourly:true}),fetchCloudTops(lp),Promise.all(list.map(l=>fetchOfficialAlertsForPoint(l).catch(()=>[])))]);
+  attachCloudTops(arr,ct);
+  try{await Promise.race([attachObserved(arr,list),new Promise(r=>setTimeout(r,7000))])}catch(e){}
+  const ev=[];
+  arr.forEach((d,i)=>{if(d&&d.current&&list[i])ev.push(...stnX(detectPoint(d.current,d.hourly,cfg,list[i].name),list[i]),...(official[i]||[]))});
+  for(let i=0;i<list.length;i++){
+    const l=list[i],d=arr[i];
+    try{const tr=await buildTrackForLocation(l,d&&d.hourly);radarTracksByLoc[l.id]=tr;const te=trackingEvent(tr,l.name);if(te)ev.push(te)}catch(e){}
+    try{ev.push(...quakeEvents(await fetchUSGS(l,cfg),l,l.name))}catch(e){}
+  }
+  othEv=ev;combine();notifyEvents(curEvents);
+}
+
+function combine(){
+  const seen=new Set();
+  curEvents=[...mainEv,...othEv].filter(e=>{const k=evKey(e);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>b.level-a.level);
+  Object.keys(dismissed).forEach(k=>{if(k!=='escape'&&!curEvents.some(e=>evKey(e)===k))delete dismissed[k]});
+  renderCards();
+}
+
+async function render(){
+  if(!last)return;
+  const P=cur(),H=last[0],c=H.c,ring=last.slice(1);
+  const ev=[...stnX(detectPoint(c,H.h,cfg,P.name),P),...mainOfficialEv];
+  const trackAlert=trackingEvent(radarTrack,P.name);if(trackAlert)ev.push(trackAlert);
+
+  overlay.clearLayers();
+  if(radarTrack&&radarTrack.available&&radarTrack.cellLat!=null){
+    const cell=[radarTrack.cellLat,radarTrack.cellLon];
+    L.circleMarker(cell,{radius:8,color:'#fff',weight:2,fillColor:radarTrack.radarAvailable===false?'#ab47bc':'#00bcd4',fillOpacity:.95}).addTo(overlay)
+      .bindPopup('<b>'+(radarTrack.radarAvailable===false?'Nubes de tormenta (satélite)':'Tormenta vista por radar')+'</b><br>Se mueve a '+radarTrack.speedKmh+' kilómetros por hora hacia el '+bearingName(radarTrack.bearing)+'<br>Está a '+radarTrack.distanceKm+' kilómetros<br>Satélite: '+(radarTrack.goesMotion?'se mueve a '+radarTrack.goesMotion.speedKmh+' kilómetros por hora ('+(radarTrack.goesMotionAgreement||'medido')+')':'sin datos')+'<br>El viento en altura: '+(radarTrack.steering?radarTrack.windAgreement:'sin datos')+'<br>Confianza: '+radarTrack.confidence);
+    if(radarTrack.approaching&&radarTrack.radarAvailable!==false){const ahead=dest(radarTrack.cellLat,radarTrack.cellLon,radarTrack.bearing,Math.min(120,radarTrack.speedKmh*1.0));
+      L.polyline([cell,ahead],{color:'#00e5ff',weight:4,dashArray:'7 7',opacity:.9}).addTo(overlay);}
+    if(radarTrack.goesMotion&&radarTrack.goesMotion.cellLat!=null){
+      const gm=radarTrack.goesMotion, gc=[gm.cellLat,gm.cellLon];
+      if(radarTrack.radarAvailable!==false)L.circleMarker(gc,{radius:6,color:'#fff',weight:2,fillColor:'#ab47bc',fillOpacity:.95}).addTo(overlay)
+        .bindPopup('<b>Centro de la nube de tormenta (satélite)</b><br>Se mueve a '+gm.speedKmh+' kilómetros por hora hacia el '+bearingName(gm.bearing)+'<br>Coincide con el radar: '+(radarTrack.goesMotionAgreement||'sin confirmar'));
+      const gahead=dest(gm.cellLat,gm.cellLon,gm.bearing,Math.min(100,gm.speedKmh*.8));
+      L.polyline([gc,gahead],{color:'#ab47bc',weight:3,dashArray:'3 6',opacity:.85}).addTo(overlay);
+    }
+  }
+  let sx=0,sy=0,ax=0,ay=0;
+  const col={hail:'#7b1fa2',stormStrong:'#c62828',stormWeak:'#f9a825'};
+  ring.forEach(p=>{
+    const k=stormClass(p.c.weather_code,p.c.precipitation,p.c);
+    if(!k)return;
+    L.circle([p.lat,p.lon],{radius:10000,color:col[k],weight:1,fillOpacity:.28}).addTo(overlay);
+    // El viento local se muestra como dato de apoyo, pero no se usa como velocidad de traslación de la tormenta.
+    const w=RANK[k]*(25/p.k),bx=Math.sin(rad(p.b)),by=Math.cos(rad(p.b));
+    ax+=w*bx;ay+=w*by;
+    if(k==='hail'||k==='stormStrong'){sx+=w*bx;sy+=w*by}
+  });
+  // Las celdas detectadas en el anillo se muestran en el mapa, pero no se anuncia ETA
+  // hasta medir su desplazamiento entre imágenes consecutivas de radar/satélite.
+
+
+  // Una sola tarjeta de tormenta por lugar: la más grave
+  const se=ev.filter(e=>RANK[e.type]);
+  if(se.length>1){const top=se.reduce((a,b)=>RANK[b.type]>RANK[a.type]?b:a);for(const e of se)if(e!==top)ev.splice(ev.indexOf(e),1)}
+  ev.push(...quakeEvents(quakes,P,P.name));
+  quakes.forEach(q=>{const hm=q.time?new Date(q.time).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
+    L.circleMarker([q.lat,q.lon],{radius:10+q.mag,color:'#ff5252',weight:2,fillColor:'#ff5252',fillOpacity:.5}).addTo(overlay)
+    .bindPopup('<b>Sismo M'+Number(q.mag).toFixed(1)+'</b><br>'+(q.place||'')+(q.time?'<br>'+new Date(q.time).toLocaleString('es-AR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'')+'<br>Prof.: '+Math.round(q.depth)+' km')
+    .bindTooltip('🌎 M'+Number(q.mag).toFixed(1)+(hm?' · '+hm:''),{permanent:true,direction:'top',offset:[0,-8],className:'qlbl'})});
+
+  mainEv=ev;combine();
+  if(curEvents.length){const ab=$('al');ab.classList.add('alerts-open');clearTimeout(alertAutoCloseTimer);alertAutoCloseTimer=setTimeout(()=>ab.classList.remove('alerts-open'),9000);}
+
+  $('chips').innerHTML=[
+    '🌡 '+Math.round(c.temperature_2m)+'°C','💨 '+Math.round(c.wind_speed_10m)+' kilómetros por hora (ráfagas de '+Math.round(c.wind_gusts_10m)+')',
+    '💧 '+c.relative_humidity_2m+'%','☁ '+c.cloud_cover+'%','🌧 '+c.precipitation+' milímetros'
+  ].map(x=>'<span class="c">'+x+'</span>').join('');
+  lastC=c;
+  if($('mapWeatherInfo')&&$('mapWeatherInfo').classList.contains('show'))showMapWeather($('mapWeatherInfo').dataset.kind||'wind');
+
+  // Ruta de escape: sentido contrario al vector de celdas severas (automática) o de cualquier celda (manual)
+  let esc=null;
+  // Solo con peligro real para ESTE lugar: tormenta fuerte/granizo o tormenta en camino de nivel 2 o más.
+  const danger=ev.some(e=>(e.type==='hail'||e.type==='stormStrong'||e.type==='stormApproach')&&e.level>=2);
+  if(cfg.escape&&danger&&Math.hypot(sx,sy)>0.05)esc=(Math.atan2(sx,sy)*180/Math.PI+180+360)%360;
+  else if(manualEsc&&Math.hypot(ax,ay)>0.05)esc=(Math.atan2(ax,ay)*180/Math.PI+180+360)%360;
+  drawEscape(P,esc);
+  if(!stale)notifyEvents(curEvents);
+}
+
+let lastC=null;
+let alertAutoCloseTimer=null;
+function renderCards(){
+  const box=$('al');box.innerHTML='';
+  const now=Date.now(),multi=fincas.length>0;
+  const vis=curEvents.filter(e=>{const d=dismissed[evKey(e)];return !(d&&d.until>now&&e.level<=d.level)});
+  vis.forEach(e=>{
+    const t=TYPES[e.type],muted=!cfg.notify[e.type],k=evKey(e);
+    const d=document.createElement('div');d.className='ac l'+e.level;
+    d.innerHTML='<div class="at"><b></b><span class="ab"><a class="call" href="tel:911" title="Llamar al 911">📞</a><button class="gd" title="Qué hacer">ℹ</button><button class="mt"></button><button class="cx" title="Ocultar 1 hora">✕</button></span></div><div class="pl"></div><div class="ad"></div><div class="ad tip"></div>';
+    d.querySelector('b').textContent=t.icon+' '+e.title;
+    const pl=d.querySelector('.pl');if(multi&&e.place)pl.textContent='📍 '+e.place;else pl.remove();
+    d.querySelector('.ad').textContent=plain(e.detail);
+    d.querySelector('.tip').textContent='👉 '+TIPS[e.type];
+    d.querySelector('.gd').onclick=()=>openSOS(e.type);
+    const mt=d.querySelector('.mt');
+    mt.textContent=muted?'🔕':'🔔';
+    mt.title=muted?'Avisos de este tipo silenciados: tocá para activar':'Tocá para silenciar solo este tipo';
+    mt.onclick=()=>{cfg.notify[e.type]=!cfg.notify[e.type];saveCfg();renderCards();buildTypeList()};
+    d.querySelector('.cx').onclick=()=>{dismissed[k]={level:e.level,until:Date.now()+3600e3};renderCards();};
+    box.appendChild(d);
+  });
+  if(escapeInfo&&!(dismissed.escape&&dismissed.escape.until>now)){
+    const d=document.createElement('div');d.className='ac esc';
+    d.innerHTML='<div class="at"><b></b><span class="ab"><button class="cx">✕</button></span></div><div class="ad"></div>';
+    d.querySelector('b').textContent='🟢 Ruta de escape sugerida hacia el '+escapeInfo.dir;
+    d.querySelector('.ad').textContent='Recorrido sugerido para alejarte de la tormenta: '+escapeInfo.km+' km'+(escapeInfo.min?' · ~'+escapeInfo.min+' min en auto':'')+(escapeInfo.straight?' · línea recta orientativa (no es una ruta vial)':'')+'. Los kilómetros son del trayecto sugerido, no un radio de alerta. Verificá el camino antes de salir.';
+    d.querySelector('.cx').onclick=()=>{dismissed.escape={level:9,until:Date.now()+3600e3};renderCards()};
+    box.appendChild(d);
+  }
+  if(!box.children.length){
+    const d=document.createElement('div');d.className='ac';
+    d.innerHTML='<div class="at"><b></b></div><div class="ad"></div>';
+    d.querySelector('b').textContent=curEvents.length?'Avisos ocultos temporalmente':'✅ Sin riesgo inminente';
+    d.querySelector('.ad').textContent=lastC?(plain('Ahora: '+Math.round(lastC.temperature_2m)+' °C')+' · viento de '+Math.round(lastC.wind_speed_10m)+' kilómetros por hora · humedad '+lastC.relative_humidity_2m+'%.'):'Condiciones estables en la zona.';
+    box.appendChild(d);
+  }
+  if(box.classList.contains('alerts-open')){clearTimeout(alertAutoCloseTimer);alertAutoCloseTimer=setTimeout(()=>box.classList.remove('alerts-open'),8000);}
+}
+
+/* ---------- Ubicación ---------- */
+function startWatch(){
+  if(!navigator.geolocation){analyze(true);return}
+  watchId=navigator.geolocation.watchPosition(g=>{
+    const n={lat:g.coords.latitude,lon:g.coords.longitude};
+    pos=n;LS.set('lastPos',n);me.setLatLng([n.lat,n.lon]);
+    if(!located){located=true;if(selId==='gps')map.setView([n.lat,n.lon],10)}
+    analyze(!last);
+  },()=>{
+    const d=document.createElement('div');d.className='ac l1';
+    d.innerHTML='<div class="at"><b>GPS deshabilitado</b></div><div class="ad">Usando la última ubicación conocida (Mendoza por defecto).</div>';
+    $('al').innerHTML='';$('al').appendChild(d);
+    analyze(true);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+}
+$('locBtn').onclick=()=>{
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(g=>{
+    pos={lat:g.coords.latitude,lon:g.coords.longitude};LS.set('lastPos',pos);
+    me.setLatLng([pos.lat,pos.lon]);selId='gps';LS.set('selLoc','gps');buildLocSelect();
+    map.setView([pos.lat,pos.lon],13,{animate:true});
+    $('rt').textContent='Ubicación centrada';analyze(true);
+  },()=>alert('No se pudo obtener la posición GPS precisa.'),{enableHighAccuracy:true,timeout:8000});
+};
+function paintLiveButton(){
+  $('live').textContent='📡 GPS: '+(live?'SÍ':'NO');
+  $('live').classList.toggle('on',live);
+  if($('gpsGo')){$('gpsGo').classList.toggle('on',live);$('gpsGo').setAttribute('aria-pressed',String(live))}
+  $('live').setAttribute('aria-pressed',String(live));
+}
+$('live').onclick=()=>{
+  live=!live;LS.set('gpsLive',live);paintLiveButton();
+  if(live){selId='gps';LS.set('selLoc','gps');buildLocSelect();located=false;startWatch()}
+  else{
+    if(watchId!=null && navigator.geolocation)navigator.geolocation.clearWatch(watchId);
+    watchId=null;
+  }
+};
+paintLiveButton();
+// Activa el GPS en vivo y lleva el mapa a la ubicación REAL del celular (también cuando antes se eligió un punto a mano o una ruta).
+function gpsGo(){
+  live=true;LS.set('gpsLive',true);paintLiveButton();
+  selId='gps';LS.set('selLoc','gps');buildLocSelect();
+  if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);
+  watchId=null;located=false;
+  if(!navigator.geolocation){alert('Este dispositivo no tiene GPS disponible.');return}
+  $('rt').textContent='Buscando tu ubicación real…';
+  navigator.geolocation.getCurrentPosition(g=>{
+    pos={lat:g.coords.latitude,lon:g.coords.longitude};LS.set('lastPos',pos);
+    me.setLatLng([pos.lat,pos.lon]);located=true;
+    map.setView([pos.lat,pos.lon],12,{animate:true});
+    $('rt').textContent='GPS activado · ubicación real';analyze(true);startWatch();
+  },()=>{alert('No se pudo obtener tu ubicación. Revisá que el GPS y el permiso de ubicación estén activados.');startWatch()},{enableHighAccuracy:true,timeout:9000,maximumAge:0});
+}
+$('gpsGo').onclick=gpsGo;
+map.on('click',e=>{
+  if(window.__pickingRoute)return; // se está eligiendo origen/destino de una ruta: no mover mi ubicación
+  const p={lat:e.latlng.lat,lon:e.latlng.lng};
+  if(addMode){
+    addMode=false;$('rt').textContent='';
+    if(!fincaLimitOk())return;
+    const name=prompt('Nombre de la finca:','Finca '+(fincas.length+1));
+    if(name&&name.trim()){fincas.push({id:'f'+Date.now().toString(36),name:name.trim().slice(0,40),lat:p.lat,lon:p.lon});saveFincas();analyze(true)}
+    return;
+  }
+  // Al elegir un punto manual, pausamos el GPS en vivo para que no recentre ni
+  // reemplace la ubicación elegida. Se puede reactivar desde el botón GPS.
+  if(live){
+    live=false;LS.set('gpsLive',false);
+    if(watchId!=null && navigator.geolocation)navigator.geolocation.clearWatch(watchId);
+    watchId=null;paintLiveButton();
+  }
+  // Cualquier toque fuera del modo de alta de finca pasa a exploración manual.
+  selId='gps';LS.set('selLoc','gps');
+  pos=p;LS.set('lastPos',pos);me.setLatLng([p.lat,p.lon]);buildLocSelect();
+  $('rt').textContent='Punto del mapa seleccionado · GPS pausado';
+  analyze(true);
+});
+$('ref').onclick=()=>{analyze(true);refreshIR();if(radarOn)loadRadar()};
+
+/* ---------- Fincas ---------- */
+function buildFincaList(){
+  const box=$('fincaList');box.innerHTML='';
+  if(!fincas.length){box.innerHTML='<p class="note">Todavía no cargaste fincas.</p>';return}
+  fincas.forEach(f=>{
+    const r=document.createElement('div');r.className='opt';
+    r.innerHTML='<span><b></b><span class="note"></span></span><span class="ab2"><button class="btn v">Ver</button><button class="btn r d">🗑 Borrar</button></span>';
+    r.querySelector('b').textContent='🌾 '+f.name;
+    r.querySelector('.note').textContent=' '+f.lat.toFixed(3)+', '+f.lon.toFixed(3);
+    r.querySelector('.v').onclick=()=>{selId=f.id;LS.set('selLoc',selId);buildLocSelect();clearEsc();map.setView([f.lat,f.lon],10);$('fincasModal').classList.remove('active');analyze(true)};
+    r.querySelector('.d').onclick=()=>{
+      if(!confirm('¿Borrar "'+f.name+'"? Dejarás de recibir avisos de esa finca.'))return;
+      fincas=fincas.filter(x=>x.id!==f.id);
+      if(selId===f.id){selId='gps';LS.set('selLoc','gps');clearEsc()}
+      saveFincas();analyze(true);
+    };
+    box.appendChild(r);
+  });
+}
+$('closeFincas').onclick=()=>$('fincasModal').classList.remove('active');
+$('addMap').onclick=()=>{if(!fincaLimitOk())return;addMode=true;$('fincasModal').classList.remove('active');$('rt').textContent='Tocá el mapa para ubicar la finca'};
+$('addHere').onclick=()=>{
+  if(!fincaLimitOk())return;
+  const name=prompt('Nombre de la finca:','Finca '+(fincas.length+1));
+  if(name&&name.trim()){fincas.push({id:'f'+Date.now().toString(36),name:name.trim().slice(0,40),lat:pos.lat,lon:pos.lon});saveFincas();analyze(true)}
+};
+
+/* ---------- SOS / guía de contingencias ---------- */
+const GUIDE=[
+ {k:'quake',icon:'🏛️',t:'Sismo',
+  antes:['Identificá zonas seguras en cada ambiente (junto a muebles firmes, lejos de ventanas).','Fijá muebles altos y evitá objetos pesados en estantes altos.','Tené una mochila con agua, linterna, radio a pilas, botiquín y documentos.','Conocé cómo cortar gas, luz y agua.'],
+  durante:['Agachate, cubrite la cabeza y agarrate de algo firme.','Alejate de ventanas, espejos y objetos que puedan caer.','No uses ascensores y no salgas corriendo mientras tiembla.','Si estás afuera: andá a un espacio abierto, lejos de edificios, postes y cables.','Si manejás: detenete lejos de puentes, cables y edificios, y quedate dentro del vehículo.'],
+  despues:['Esperá réplicas y revisá si hay heridos.','Si sentís olor a gas: abrí ventanas, no uses fuego ni interruptores y salí.','Cortá luz y gas si hay daños. Evacuá si ves grietas importantes.','Usá mensajes de texto en lugar de llamadas para no saturar la red.'],
+  call:[['911','Emergencias'],['100','Bomberos']]},
+ {k:'zonda',icon:'🌬️',t:'Viento Zonda',
+  antes:['Asegurá macetas, toldos y objetos sueltos del exterior.','Hidratate y tené agua suficiente.','No hagas quemas ni fuego al aire libre: el riesgo de incendio es muy alto.'],
+  durante:['Cerrá puertas y ventanas; evitá salir si no es necesario.','Alejate de árboles, carteles, postes y cables.','Protegé ojos y vías respiratorias del polvo; cuidá a niños, mayores y personas con asma.','Si manejás: reducí la velocidad y evitá rutas expuestas.','Mantené a las mascotas dentro.'],
+  despues:['Revisá techos, árboles y cables dañados.','No te acerques a cables caídos: considerá que están con tensión.','Si ves humo o fuego, llamá de inmediato.'],
+  call:[['911','Emergencias'],['100','Bomberos'],['08003333672','EDEMSA']]},
+ {k:'stormStrong',icon:'⛈️',t:'Tormenta eléctrica / lluvia intensa',
+  antes:['Guardá el vehículo y los objetos que puedan volar.','Desenchufá equipos sensibles.','Limpiá desagües y evitá estacionar cerca de canales o cauces.'],
+  durante:['Refugiate en un edificio sólido o dentro de un auto cerrado.','Alejate de árboles aislados, estructuras metálicas, rejas y agua.','Si estás al aire libre sin refugio: agachate lejos de árboles y de zonas altas.','No cruces calles anegadas, zanjones ni badenes; unos pocos centímetros de agua en movimiento arrastran.','Si manejás: bajá la velocidad, luces bajas y detenete en un lugar seguro si no ves.'],
+  despues:['Esperá unos 30 minutos desde el último trueno antes de salir.','No toques cables caídos ni tableros mojados.','Evitá cauces y zonas bajas: pueden llegar crecidas tras la lluvia.'],
+  call:[['911','Emergencias'],['100','Bomberos'],['08003333672','EDEMSA']]},
+ {k:'stormWeak',icon:'🌦️',t:'Tormenta débil / lluvia',
+  antes:['Revisá el pronóstico antes de salir.'],
+  durante:['Reducí la velocidad y aumentá la distancia entre vehículos.','Encendé luces y evitá frenar bruscamente.','No cruces calles anegadas ni zanjones.'],
+  despues:['Si seguís viendo lluvia intensa o rayos, consultá las alertas severas.'],
+  call:[['911','Emergencias']]},
+ {k:'hail',icon:'🧊',t:'Granizo',
+  antes:['Poné el vehículo bajo techo o en cochera.','Cubrí o protegí objetos expuestos que puedas.'],
+  durante:['Refugiate en un lugar cerrado y alejate de ventanas y tragaluces.','Si estás afuera: protegé la cabeza y buscá refugio sólido; no te pares bajo árboles.','Si manejás: detenete en un lugar seguro y cubierto (sin obstruir la ruta) y alejate de las ventanas del auto.','No salgas a recoger objetos hasta que pase.'],
+  despues:['Revisá heridas, techos y vidrios rotos con cuidado.','Mirá si hay cables caídos y no te acerques.','Sacá fotos de los daños (seguro / productores) antes de limpiar.'],
+  call:[['911','Emergencias'],['107','Emergencias médicas']]},
+ {k:'wind',icon:'💨',t:'Viento fuerte',
+  antes:['Asegurá macetas, toldos, carteles y objetos sueltos.','Evitá estacionar bajo árboles o postes.'],
+  durante:['Alejate de árboles, carteles, andamios y cables.','Evitá rutas expuestas, sobre todo con vehículos altos o con acoplado.','Mantené agarre firme del volante y reducí la velocidad.'],
+  despues:['No te acerques a cables caídos: considerá que están con tensión.','Revisá techos, ramas y estructuras dañadas.'],
+  call:[['911','Emergencias'],['08003333672','EDEMSA']]},
+ {k:'flood',icon:'🌊',t:'Inundación / aluvión',
+  antes:['Conocé las rutas de evacuación hacia zonas altas.','No acampes ni estaciones en cauces secos, canales o piedemonte.'],
+  durante:['Subí de inmediato a una zona alta; no esperes a que suba el agua.','No cruces zanjones, canales ni calles anegadas, ni a pie ni en vehículo.','Alejate de cauces secos: pueden llenarse en minutos aunque no llueva donde estás.','Si hay agua dentro de casa, cortá la electricidad desde el tablero si es seguro hacerlo.'],
+  despues:['No tomes agua de red sin confirmar que es potable.','No uses artefactos eléctricos mojados.','Evitá zonas con barro profundo y estructuras dañadas.'],
+  call:[['911','Emergencias / Defensa Civil'],['107','Emergencias médicas']]},
+ {k:'power',icon:'⚡',t:'Cables caídos / corte de luz',
+  antes:['Tené linterna y baterías cargadas.'],
+  durante:['No te acerques ni toques cables caídos: mantené distancia y avisá a otros.','No uses generadores ni braseros dentro de la casa (monóxido de carbono).','Desenchufá equipos sensibles para cuando vuelva la tensión.'],
+  despues:['Reportá el cable caído a EDEMSA y al 911.','No toques instalaciones mojadas.'],
+  call:[['08003333672','EDEMSA'],['911','Emergencias']]}
+];
+function openSOS(key){
+  const g=$('guide');g.innerHTML='';
+  GUIDE.forEach(x=>{
+    const d=document.createElement('details');d.className='g';if(x.k===key)d.open=true;
+    const sec=(h,arr)=>'<h4>'+h+'</h4><ul>'+arr.map(s=>'<li>'+s+'</li>').join('')+'</ul>';
+    d.innerHTML='<summary>'+x.icon+' '+x.t+'</summary>'+sec('Antes',x.antes)+sec('Durante',x.durante)+sec('Después',x.despues)+
+      '<div>'+x.call.map((c,i)=>'<a class="gc'+(i?' s':'')+'" href="tel:'+c[0]+'">📞 '+c[1]+' '+(c[0].length>4?'':c[0])+'</a>').join('')+'</div>';
+    g.appendChild(d);
+  });
+  $('sosModal').classList.add('active');
+  const o=g.querySelector('details[open]');if(o)setTimeout(()=>o.scrollIntoView({block:'start'}),50);
+}
+$('sos').onclick=()=>openSOS('');
+$('closeSos').onclick=()=>$('sosModal').classList.remove('active');
+$('shareLoc').onclick=()=>{
+  const text='🚨 Necesito ayuda. Mi ubicación: https://maps.google.com/?q='+pos.lat.toFixed(5)+','+pos.lon.toFixed(5);
+  if(navigator.share)navigator.share({text}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+};
+
+/* ---------- Módulo de configuración de avisos ---------- */
+function buildTypeList(){
+  const box=$('typeList');box.innerHTML='';
+  Object.keys(TYPES).forEach(k=>{
+    const t=TYPES[k],l=document.createElement('label');l.className='row';
+    l.innerHTML='<input type="checkbox"><span><b></b><small></small></span>';
+    l.querySelector('b').textContent=t.icon+' '+t.label;
+    l.querySelector('small').textContent=t.desc;
+    const i=l.querySelector('input');i.checked=!!cfg.notify[k];
+    i.onchange=()=>{cfg.notify[k]=i.checked;saveCfg();renderCards()};
+    box.appendChild(l);
+  });
+}
+function fillSel(id,opts,val,fmt,onch){
+  const s=$(id);s.innerHTML='';
+  opts.forEach(o=>{const e=document.createElement('option');e.value=o;e.textContent=fmt(o);if(o==val)e.selected=true;s.appendChild(e)});
+  s.onchange=()=>{onch(Number(s.value));saveCfg();if(id!=='oRep')render()};
+}
+function setAll(fn){Object.keys(TYPES).forEach(k=>cfg.notify[k]=fn(k));saveCfg();buildTypeList();renderCards()}
+$('pAll').onclick=()=>setAll(()=>true);
+$('pNone').onclick=()=>setAll(()=>false);
+$('pCrit').onclick=()=>setAll(k=>['hail','stormStrong','quake'].includes(k));
+
+function permState(){
+  if(!window.AndroidBridge){const t=$('permTxt');if(t)t.textContent='Versión web: los avisos se muestran solo mientras esta página está abierta y visible.';if($('permBtn2'))$('permBtn2').style.display='none';if($('permBar'))$('permBar').style.display='none';return}
+  if(!('Notification' in window)){$('permTxt').textContent='Este navegador no soporta notificaciones';$('permBtn2').style.display='none';$('permBar').style.display='none';return}
+  const p=Notification.permission;
+  $('permTxt').textContent='Permiso: '+(p==='granted'?'activado ✅':p==='denied'?'bloqueado (habilitalo en los ajustes del sitio)':'sin activar');
+  $('permBtn2').style.display=p==='granted'?'none':'';
+  $('permBar').style.display=p==='default'?'flex':'none';
+}
+async function askPerm(){
+  if(!('Notification' in window))return;
+  try{await Notification.requestPermission()}catch(e){}
+  permState();regPeriodic().then(bgStatus);pushState();
+}
+$('permBtn').onclick=askPerm;$('permBtn2').onclick=askPerm;
+$('testBtn').onclick=async()=>{
+  const b=$('testBtn');
+  if(Notification.permission!=='granted'){await askPerm();if(Notification.permission!=='granted'){fb(b,'bad','✖ Sin permiso',2500);return}}
+  fb(b,'busy','Enviando…');
+  await showNotif({type:'stormStrong',level:2,title:'Prueba de aviso',place:GPS_NAME,detail:'Si ves esto, las notificaciones funcionan.'});beep('stormStrong');
+  fb(b,'ok','✔ Enviada',2500);
+};
+async function regPeriodic(){
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    if(!('periodicSync' in reg))return 'no';
+    const st=await navigator.permissions.query({name:'periodic-background-sync'});
+    if(st.state!=='granted')return 'perm';
+    await reg.periodicSync.register('clima-check',{minInterval:15*60*1000});
+    return 'ok';
+  }catch(e){return 'no'}
+}
+function bgStatus(s){
+  const t={
+    ok:'Avisos con la app cerrada: ACTIVOS para tu ubicación y todas tus fincas. El sistema decide la frecuencia (de ~15 min a varias horas según uso y batería).',
+    perm:'Avisos con la app cerrada: instalá la app y usala seguido; el navegador todavía no concedió el permiso de segundo plano.',
+    no:'Avisos con la app cerrada: no disponibles en este navegador/dispositivo (funciona en Chrome/Edge de Android con la app instalada). Con la app abierta o recién usada sí avisa.'
+  };
+  $('bgTxt').textContent=t[s]||t.no;
+}
+$('cfgBtn').onclick=()=>{
+  buildTypeList();
+  $('oEsc').checked=cfg.escape;
+  fillSel('oWind',[40,50,60,70,80,90],cfg.windKmh,v=>v+' kilómetros por hora',v=>cfg.windKmh=v);
+  fillSel('oMag',[3,3.5,4,4.5,5,5.5],cfg.quakeMag,v=>'M '+v,v=>cfg.quakeMag=v);
+  fillSel('oKm',[100,200,300,500],cfg.quakeKm,v=>v+' km',v=>cfg.quakeKm=v);
+  fillSel('oRep',[15,30,60,120,240],cfg.repeatMin,v=>v<60?v+' min':(v/60)+' h',v=>cfg.repeatMin=v);
+  $('oSound').checked=cfg.sound;$('oVib').checked=cfg.vibrate;
+  $('oLead').value=String(cfg.alertLeadMin||60);$('oFrost').value=String(cfg.frostC==null?3:cfg.frostC);$('oStn').value=cfg.stnCross===false?'0':'1';$('oStnKm').value=String(cfg.stnKm||30);$('oRdOn').checked=cfg.radarOn!==false;$('oRdDbz').value=String(cfg.radarDbz||52);$('oRdKm').value=String(cfg.radarKm||25);rdPaint();
+  permState();regPeriodic().then(bgStatus);
+  $('cfgModal').classList.add('active');
+};
+$('oEsc').onchange=e=>{cfg.escape=e.target.checked;saveCfg();if(!cfg.escape&&!manualEsc)clearEsc();render()};
+$('oSound').onchange=e=>{cfg.sound=e.target.checked;saveCfg();syncSoundBtn()};
+$('oVib').onchange=e=>{cfg.vibrate=e.target.checked;saveCfg()};
+$('oLead').onchange=e=>{cfg.alertLeadMin=Math.max(45,Math.min(90,Number(e.target.value)||60));saveCfg()};
+function paintTierLocks(){const o=$('oFrost');if(!o)return;const ok=cmCan('frost');o.disabled=!ok;const sp=o.parentElement&&o.parentElement.querySelector('span');if(sp){sp.textContent='Riesgo de helada desde'+(ok?'':' 🔒 Pro')}}
+window.addEventListener('cm-tier',()=>{paintTierLocks();try{analyze(true)}catch(e){}});paintTierLocks();
+$('oFrost').onchange=e=>{cfg.frostC=Math.max(0,Math.min(6,Number(e.target.value)||0));saveCfg();try{analyze(true)}catch(x){}};
+const RD_LV=[
+ {a:35,b:44,c:'#b8d830',t:'Lluvia fuerte',d:'Un chaparrón intenso. Casi nunca trae granizo. Si elegís este nivel vas a recibir muchos avisos, la mayoría sin granizo.'},
+ {a:45,b:49,c:'#f0a020',t:'Tormenta fuerte',d:'Lluvia torrencial, rayos y ráfagas. El granizo es poco probable, aunque puede caer alguno chico.'},
+ {a:50,b:51,c:'#e8602a',t:'Granizo posible, poco probable',d:'Ya hay hielo adentro de la tormenta. A veces cae granizo chico. Avisa temprano, con algunas falsas alarmas.'},
+ {a:52,b:54,c:'#d02030',t:'Posible granizo (recomendado)',d:'Tormenta muy fuerte con hielo adentro: puede caer granizo. Buen equilibrio entre avisar a tiempo y no dar falsas alarmas.'},
+ {a:55,b:59,c:'#c0209a',t:'Granizo probable',d:'Tormenta severa: el granizo es probable y puede dañar cultivos, vehículos y techos. Avisa menos veces, pero casi siempre es peligrosa.'},
+ {a:60,b:65,c:'#e6b8ff',t:'Granizo probable y grande',d:'Tormentas extremas, con piedra de tamaño importante. Solo avisa en los casos más graves: podés no enterarte de granizos chicos o medianos.'}];
+const RD_KM={10:'Casi encima de tu finca: avisa recién cuando la tormenta ya está llegando.',25:'Cerca (recomendado): da tiempo para guardar vehículos y maquinaria.',40:'Más anticipación, pero también más avisos de tormentas que después se desvían.',60:'Mucha anticipación. Vas a recibir bastantes avisos de tormentas que no llegan a tu zona.'};
+function rdPaint(){const v=Number(cfg.radarDbz)||52,L=RD_LV.find(l=>v>=l.a&&v<=l.b)||RD_LV[RD_LV.length-1];
+ $('oRdVal').textContent=v+' dBZ';$('oRdTxt').innerHTML='<b style="color:#fff">'+L.t+'</b> — '+L.d;
+ $('oRdLegend').innerHTML=RD_LV.map(l=>'<div style="display:flex;gap:7px;align-items:flex-start;padding:4px 5px;border-radius:7px;'+(l===L?'background:#1b2a3d;outline:1px solid #35b6ff':'')+'"><span style="width:10px;height:10px;border-radius:50%;background:'+l.c+';margin-top:4px;flex:none"></span><span><b>'+l.a+(l.b>=65?' o más':' a '+l.b)+' dBZ · '+l.t+'</b><br><small style="color:#b9c7d6">'+l.d+'</small></span></div>').join('');
+ $('oRdKmTxt').textContent=RD_KM[cfg.radarKm||25]||'';try{if(window.radarWatchInfo)$('oRdStat').textContent=window.radarWatchInfo()}catch(e){}}
+$('oStn').onchange=e=>{cfg.stnCross=e.target.value!=='0';saveCfg();try{analyze(true)}catch(x){}};
+$('oStnKm').onchange=e=>{cfg.stnKm=Math.max(5,Math.min(100,Number(e.target.value)||30));saveCfg();try{analyze(true)}catch(x){}};
+$('oRdOn').onchange=e=>{cfg.radarOn=e.target.checked;saveCfg();try{analyze(true)}catch(x){}};
+$('oRdDbz').oninput=e=>{cfg.radarDbz=Number(e.target.value)||52;rdPaint()};
+$('oRdDbz').onchange=()=>{saveCfg();try{analyze(true)}catch(x){}};
+$('oRdKm').onchange=e=>{cfg.radarKm=Number(e.target.value)||25;rdPaint();saveCfg();try{analyze(true)}catch(x){}};
+$('closeCfg').onclick=()=>$('cfgModal').classList.remove('active');
+$('layerBtn').onclick=()=>{$('layerModal').classList.add('active');document.querySelectorAll('[data-layer]').forEach(b=>{const t=$(b.dataset.layer);if(t)b.textContent=t.classList.contains('on')?'Desactivar':'Activar';});};
+$('closeLayers').onclick=()=>$('layerModal').classList.remove('active');
+document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.layer;
+  if(id==='storms'){
+    alert('Las tormentas se detectan automáticamente cuando hay datos suficientes de radar y GOES. No se dibuja una trayectoria si no hay mediciones coherentes.');
+    return;
+  }
+  if(id==='quakes'){
+    alert('Los epicentros disponibles se muestran automáticamente en el mapa. La información y la fuente oficial INPRES están dentro de Avisos.');
+    return;
+  }
+  const target=$(id);
+  if(target){
+    target.click();
+    b.classList.toggle('on',target.classList.contains('on'));
+    b.setAttribute('aria-pressed',String(target.classList.contains('on')));
+  }
+});
+$('openLicense').onclick=()=>{
+  // Cerrar Avisos antes de abrir Licencia: evita que el modal quede detrás.
+  $('cfgModal').classList.remove('active');
+  if(window.AndroidBridge && $('licBtn')) $('licBtn').click();
+  else {
+    $('licModal').classList.add('active');
+    $('licStatus').textContent='La gestión de licencias está disponible dentro de la aplicación Android.';
+    $('licPlans').innerHTML='<p class="note">Abrí TiempoMDZ desde el celular para consultar tu estado de licencia y activar un plan.</p>';
+  }
+};
+(function(){const box=$('sndList');if(!box)return;SND_ORDER.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn snd';b.textContent=SND_NAMES[k][0]+' '+SND_NAMES[k][1];b.onclick=()=>{try{if(window.AndroidBridge&&AndroidBridge.previewSound){AndroidBridge.previewSound(k);return}}catch(e){}playSound(k)};box.appendChild(b)})})();
+async function searchMapPlace(){
+  const q=$('placeSearch').value.trim();if(!q)return;
+  const b=$('placeGo');fb(b,'busy','Buscando…');
+  try{
+    const u='https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q='+encodeURIComponent(q);
+    const r=await fetchWithTimeout(u,9000),a=await r.json();
+    if(!a.length)throw new Error('No encontré esa localidad.');
+    const x=a[0],lat=Number(x.lat),lon=Number(x.lon);map.setView([lat,lon],10);
+    $('loc').value=selId;fb(b,'ok','✔ Encontrado',1600);$('mapSearch').classList.remove('open');
+    setStat('Consultando '+x.display_name+' · el mapa muestra capas disponibles',false);
+  }catch(e){fb(b,'bad','No encontrado',2000);setStat(e.message||'No se pudo buscar el lugar',true)}
+}
+$('placeGo').onclick=searchMapPlace;$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter')searchMapPlace()});
+$('searchToggle').onclick=()=>{const panel=$('mapSearch');panel.classList.toggle('open');if(panel.classList.contains('open'))setTimeout(()=>$('placeSearch').focus(),80);else $('placeSearch').value='';};
+function showMapWeather(kind){const box=$('mapWeatherInfo');if(box.classList.contains('show')&&box.dataset.kind===kind){box.classList.remove('show');box.innerHTML='';box.dataset.kind='';return;}const c=(last&&last[0]&&last[0].c)||lastC;box.dataset.kind=kind;if(!c){box.innerHTML='Esperando datos meteorológicos…';box.classList.add('show');return;}if(kind==='wind'){box.innerHTML='<b>💨 VIENTO</b><br>'+Math.round(c.wind_speed_10m||0)+' km/h · ráfagas '+Math.round(c.wind_gusts_10m||0)+' km/h<br>Dirección: '+(c.wind_direction_10m!=null?Math.round(c.wind_direction_10m)+'°':'s/d')+' <button type="button" class="wxClose" aria-label="Cerrar">✕</button>';}else{box.innerHTML='<b>🌡 TEMPERATURA</b><br>'+Math.round(c.temperature_2m)+' °C · dato actual de la ubicación seleccionada <button type="button" class="wxClose" aria-label="Cerrar">✕</button>';}box.classList.add('show');box.querySelector('.wxClose').onclick=()=>{box.classList.remove('show');box.innerHTML='';box.dataset.kind='';};}
+$('qWind').onclick=()=>showMapWeather('wind');$('qTemp').onclick=()=>showMapWeather('temp');
+$('qAlerts').onclick=()=>{const box=$('al');box.classList.toggle('alerts-open');if(box.classList.contains('alerts-open')){clearTimeout(alertAutoCloseTimer);alertAutoCloseTimer=setTimeout(()=>box.classList.remove('alerts-open'),8000);}else clearTimeout(alertAutoCloseTimer);};
+$('qForecast').onclick=()=>$('fcBtn').click();
+$('qStorms').onclick=async()=>{showInfoPanel('⛈ Tormentas y alertas activas','Consultando el feed nacional de avisos oficiales del SMN…');let msg='';try{const national=await fetchOfficialAlertsNational();msg=national.length?national.slice(0,8).map(a=>'• '+a.title+' — '+a.area+(a.severity?' · '+a.severity:'' )+(a.description?'\n  '+a.description:'' )).join('\n\n'):'El feed CAP del SMN no informa avisos oficiales vigentes en este momento.';}catch(e){msg='No se pudo consultar el feed nacional CAP del SMN ahora. No se puede confirmar actividad nacional con esta fuente.';}const active=curEvents.filter(e=>/storm|hail|wind|zonda/i.test(e.type||'')||/torment|granizo|viento zonda/i.test(e.title||''));if(active.length)msg+='\n\nEn tu ubicación/fincas:\n'+active.slice(0,4).map(e=>'• '+e.title+': '+e.detail).join('\n');else msg+='\n\nEn la ubicación seleccionada no hay una tormenta confirmada por los datos locales consultados.';const tr=radarTracksByLoc[cur().id]||radarTrack;if(tr&&tr.available)msg+='\n\nSeguimiento local: '+(tr.detected?'señal detectada; '+(tr.radarAvailable===false?'movimiento nuboso GOES sin confirmación de radar':'eco de radar disponible'):'sin célula confirmada cerca')+'.';showInfoPanel('⛈ Tormentas y avisos vigentes',msg,[['Alertas SMN','https://www.smn.gob.ar/alertas'],['Contingencias Mendoza','https://www.mendoza.gov.ar/contingencias/']]);};
+$('qRadarInfo').onclick=async()=>{showInfoPanel('📡 Radar meteorológico','Consultando última imagen disponible…');try{const fr=await ensureRadarFrames(true);const latest=fr[fr.length-1];const dt=new Date(latest.time*1000);showInfoPanel('📡 Última imagen de radar','RainViewer informa '+fr.length+' imágenes históricas. Último cuadro disponible: '+dt.toLocaleString('es-AR')+'. Si la capa no carga, puede tratarse de un límite temporal del proveedor o falta de cobertura.',[['Abrir radar SMN','https://ws2.smn.gob.ar/radar'],['Abrir SMN','https://www.smn.gob.ar/alertas']]);$('qRain').click();}catch(e){showInfoPanel('📡 Radar sin imagen disponible','No se pudo recuperar un cuadro de radar ahora. No voy a mostrar una imagen vieja como si fuera actual. Consultá el radar oficial SMN/SINARAME y las alertas provinciales; la última imagen se mostrará cuando el proveedor vuelva a responder.',[['Radar SMN / SINARAME','https://ws2.smn.gob.ar/radar'],['Alertas SMN','https://www.smn.gob.ar/alertas']]);}};
+function showInfoPanel(title,msg,links=[]){const box=$('mapWeatherInfo');box.dataset.kind='info';box.innerHTML='<b>'+title+'</b><br>'+String(msg).replace(/\n/g,'<br>')+' '+links.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener" style="color:#7bdcff">'+x[0]+'</a>').join(' · ')+' <button type="button" class="wxClose">✕</button>';box.classList.add('show');box.querySelector('.wxClose').onclick=()=>{box.classList.remove('show');box.innerHTML='';};}
+
+
+/* ---------- Service worker ---------- */
+/* ---------- Respuesta visual de los botones ---------- */
+const fbT=new WeakMap();
+const hap=()=>{if(!cfg.vibrate)return;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}};
+// state: busy | ok | warn | bad | '' ; ms: vuelve solo al texto original pasado ese tiempo
+function fb(b,state,text,ms){
+  if(!b)return;
+  if(b.dataset.l===undefined)b.dataset.l=b.textContent;
+  clearTimeout(fbT.get(b));
+  b.classList.remove('busy','ok','warn','bad');
+  if(state)b.classList.add(state);
+  if(text!=null)b.textContent=text;
+  if(ms)fbT.set(b,setTimeout(()=>{b.classList.remove('busy','ok','warn','bad');b.textContent=b.dataset.l},ms));
+}
+function msg(id,state,t){const e=$(id);if(!e)return;e.className='msg '+(state||'');e.textContent=t||''}
+
+/* ---------- App Android: permisos, prueba de alarma y estado ---------- */
+if(window.AndroidBridge){
+  const st=document.createElement('style');st.textContent='#permBar{display:none!important}';document.head.appendChild(st);
+  ['permBtn2','testBtn'].forEach(id=>{$(id).parentElement.style.display='none'});$('bgTxt').style.display='none';
+  ['nvRow1','nvRow2','tnNote','hlSec','monSec'].forEach(id=>{$(id).style.display=''});
+  const J=f=>{try{return JSON.parse(AndroidBridge[f]())}catch(e){return null}};
+  /* vigilancia: encender/apagar y cada cuánto revisa */
+  function monPaint(){const m=J('monitorJson')||{on:true,min:5};$('vOn').checked=m.voice!==false&&cmCan('voice');paintVoiceLock();$('oMin').value=String(m.outageMin||30);$('mOn').checked=!!m.on;$('mInt').value=String(m.min);$('mInt').disabled=!m.on;
+    $('mNote').textContent=m.on?'Revisa cada '+(m.min===60?'1 hora':m.min+' minutos')+'. Si tenés poca batería, probá con 15 o 30 minutos.':'Vigilancia apagada: no vas a recibir avisos con la app cerrada.'}
+  function paintVoiceLock(){const ok=cmCan('voice');$('vOn').disabled=!ok;if(!ok)$('vOn').checked=false;$('vTest').disabled=!ok;$('vTest').textContent=ok?'▶ Probar voz':'🔒 La voz es solo de la versión Pro'}
+  window.addEventListener('cm-tier',()=>{try{monPaint()}catch(e){}});
+  function monSave(){try{AndroidBridge.setExtras($('vOn').checked,parseInt($('oMin').value,10)||30)}catch(e){}try{AndroidBridge.setMonitor($('mOn').checked,parseInt($('mInt').value,10)||5)}catch(e){}monPaint();setTimeout(()=>{try{healthPoll()}catch(e){}},700)}
+  $('mOn').onchange=monSave;$('mInt').onchange=monSave;$('vOn').onchange=monSave;$('oMin').onchange=monSave;$('vTest').onclick=()=>{try{AndroidBridge.speakTest('Prueba de voz. Atención. Tormenta fuerte en tu zona. Resguardate.')}catch(e){}};monPaint();
+
+  /* permisos */
+  const PL={loc:'Ubicación',bgloc:'Ubicación todo el tiempo',notif:'Notificaciones',dnd:'No molestar',batt:'Batería sin restricciones',fsi:'Alerta en pantalla completa'};
+  function paintPerms(){
+    const p=J('permStatus');if(!p)return null;
+    const miss=Object.keys(PL).filter(k=>!p[k]);
+    const box=$('permList');box.style.display='';box.innerHTML='';
+    Object.keys(PL).forEach(k=>{const d=document.createElement('div');d.className='pk '+(p[k]?'ok':'bad');d.textContent=(p[k]?'✅ ':'❌ ')+PL[k];box.appendChild(d)});
+    const b=$('nvSetup');clearTimeout(fbT.get(b));b.classList.remove('busy','warn','bad');
+    if(miss.length){b.classList.remove('ok');b.textContent='Revisar ('+miss.length+')'}
+    else{b.classList.add('ok');b.textContent='✔ En orden'}
+    b.dataset.l=b.textContent;
+    $('nvAppRow').style.display=miss.length?'':'none';
+    return miss;
+  }
+  function permMsg(miss){
+    if(miss===null)msg('nvMsg1','bad','No pude leer el estado de los permisos.');
+    else if(!miss.length)msg('nvMsg1','ok','✔ Está todo activado: la alarma puede sonar con la pantalla apagada.');
+    else msg('nvMsg1','warn','Falta: '+miss.map(k=>PL[k]).join(', ')+'. Android te abre cada pantalla: activalo y volvé a la app.');
+  }
+  $('nvSetup').onclick=()=>{
+    const b=$('nvSetup');hap();
+    b.classList.remove('ok');b.classList.add('busy');b.textContent='⏳ Revisando…';msg('nvMsg1','','');
+    try{AndroidBridge.setup()}catch(e){}
+    setTimeout(()=>{permMsg(paintPerms())},800);
+  };
+  $('nvApp').onclick=()=>{hap();fb($('nvApp'),'busy','Abriendo…',1500);AndroidBridge.openAppSettings()};
+
+  /* prueba de alarma: cuenta regresiva, estado real (sonando / lista) y cancelar */
+  let tst=null;
+  function testReset(ms){
+    if(tst){clearInterval(tst.iv);tst=null}
+    setTimeout(()=>{if(tst)return;$('nvTest').className='btn';$('nvTest').textContent='Probar'},ms||0);
+  }
+  function testTick(){
+    if(!tst)return;
+    const b=$('nvTest'),el=(Date.now()-tst.t0)/1000,h=J('healthJson')||{};
+    const fired=h.testFired>=tst.t0;
+    if(!fired&&el<11){
+      b.className='btn busy';b.textContent='⏳ Suena en '+Math.max(1,Math.ceil(10-el))+' s · tocá para cancelar';
+      msg('nvMsg2','warn','Apagá la pantalla ahora. Tiene que sonar y vibrar 5 s, pausar 20 s y repetir hasta que la abras.');
+    }else if(fired&&h.ringing){
+      b.className='btn ok';b.textContent='🔔 Sonando · tocá para detener';
+      msg('nvMsg2','ok','✔ Se disparó. Se repite (5 s sí, 20 s no) hasta que la abras o la descartes.');
+    }else if(fired){
+      b.className='btn ok';b.textContent='✔ Prueba lista';
+      msg('nvMsg2','ok','✔ La alarma sonó y la detuviste: todo funciona.');testReset(4000);
+    }else{
+      b.className='btn bad';b.textContent='✖ No sonó';
+      msg('nvMsg2','bad','No se disparó. Revisá los permisos de arriba y que el celular no esté en ahorro extremo de batería.');testReset(5000);
+    }
+  }
+  $('nvTest').onclick=()=>{
+    hap();
+    if(tst){ // segundo toque: cancela la cuenta o detiene la alarma
+      try{AndroidBridge.cancelTest();AndroidBridge.stopAlarm()}catch(e){}
+      clearInterval(tst.iv);tst=null;$('nvTest').className='btn warn';$('nvTest').textContent='Cancelada';msg('nvMsg2','','');
+      setTimeout(()=>{if(!tst){$('nvTest').className='btn';$('nvTest').textContent='Probar'}},1500);
+      return;
+    }
+    try{AndroidBridge.testAlarm()}catch(e){msg('nvMsg2','bad','No se pudo iniciar la prueba.');return}
+    tst={t0:Date.now(),iv:setInterval(testTick,500)};testTick();
+  };
+
+  /* estado de la vigilancia */
+  const ago=t=>{if(!t)return 'nunca';const m=Math.round((Date.now()-t)/60000);return m<1?'hace instantes':m<60?'hace '+m+' min':'hace '+Math.floor(m/60)+' h '+(m%60)+' min'};
+  const inn=t=>{if(!t)return '—';const m=Math.round((t-Date.now())/60000);return m<=0?'en instantes':'en '+m+' min'};
+  function healthPoll(){
+    const h=J('healthJson');if(!h)return;
+    let s='ok',t='🟢 Vigilando';
+    if(h.on===false){s='warn';t='⚪ Vigilancia apagada'}
+    else if(!h.service){s='bad';t='🔴 Vigilancia detenida'}
+    else if(h.fails>=3||!h.net){s='bad';t='🔴 Sin conexión'}
+    else if(h.fails>=1){s='warn';t='🟡 Reintentando'}
+    else if(!h.lastOk){s='warn';t='🟡 Iniciando'}
+    else if(Date.now()-h.lastOk>Math.max(25,(h.intervalMin||5)*3+10)*60000){s='warn';t='🟡 Sin revisión reciente'}
+    const p=$('hl');p.style.display='inline-block';p.textContent=t;p.className=s;
+    const rows=[['Vigilancia en segundo plano',h.on===false?'⚪ apagada (la encendés arriba)':h.service?'✅ activa':'❌ detenida'],['Revisa cada',(h.intervalMin===60?'1 hora':(h.intervalMin||5)+' min')],['Internet',h.net?'✅ conectado':'❌ sin conexión'],
+      ['Última revisión con datos',ago(h.lastOk)],['Próxima revisión',inn(h.nextAt)]];
+    if(h.fails>0)rows.push(['Fallas seguidas',String(h.fails)]);
+    const box=$('hlList');box.innerHTML='';
+    rows.forEach(r=>{const d=document.createElement('div');d.className='hlr';const a=document.createElement('span'),b=document.createElement('span');a.textContent=r[0];b.textContent=r[1];d.append(a,b);box.appendChild(d)});
+  }
+  $('hl').onclick=()=>$('cfgBtn').click();
+  $('hlTest').onclick=()=>{hap();fb($('hlTest'),'busy','⏳ Probando…');msg('hlMsg','','');try{AndroidBridge.testConnection()}catch(e){fb($('hlTest'),'bad','✖ Error',2500)}};
+
+  /* respuestas y eventos desde el lado nativo */
+  window.onNative=(k,d)=>{
+    if(k==='conn'){
+      const b=$('hlTest');
+      if(d.ok){fb(b,'ok','✔ Conectado',3500);msg('hlMsg','ok','✔ Conexión OK ('+d.ms+' ms).'+(d.restarted?' Además reactivé la vigilancia, que estaba detenida.':''))}
+      else{fb(b,'bad','✖ Sin conexión',4000);msg('hlMsg','bad',d.net?'Hay red pero no pude llegar a la fuente de clima. Se sigue reintentando solo.':'El celular no tiene internet (datos o Wi‑Fi). Se sigue reintentando solo.')}
+      healthPoll();
+    }
+  };
+  window.onNativeResume=()=>{
+    if($('cfgModal').classList.contains('active')){const m=paintPerms();if($('nvMsg1').textContent)permMsg(m)}
+    healthPoll();testTick();
+  };
+  const cfgOpen=$('cfgBtn').onclick;
+  $('cfgBtn').onclick=()=>{cfgOpen();paintPerms();healthPoll()};
+  setInterval(healthPoll,20000);setTimeout(healthPoll,1500);
+  pushState();
+}
+/* ---------- Arranque ---------- */
+syncSoundBtn();permState();paintLiveButton();
+if(live)startWatch();else analyze(true);
+setInterval(()=>analyze(),10*60*1000);
+setInterval(()=>{if(irOn)refreshIR();if(visibleOn){visL.options.b=bucket();visL.redraw()}if(radarOn&&!radarTimer)loadRadar()},10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)analyze()});
+window.addEventListener('online',()=>analyze(true));
+window.addEventListener('offline',()=>setStat('Sin conexión · reintentando cada 2 min',true));
+const qp=new URLSearchParams(location.search);
+if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
+</script>
+<script src="license.js?v=32"></script>
+<script>Forecast.init()</script>
+<script src="ui2.js?v=23"></script>
+<script src="hours.js?v=3"></script>
+<script src="radar.js?v=19"></script>
+<script src="stations.js?v=4"></script>
+<script>/* PC: mide la barra de acciones para apilar las capas encima */
+(function(){const q=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),b=document.getElementById('bar');if(!b)return;
+function fit(){document.documentElement.style.setProperty('--pcBarH',(q.matches?b.offsetHeight:0)+'px')}
+fit();addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(b);setTimeout(fit,1500)})();</script>
+<script src="tv.js?v=24"></script>
+</body>
+</html>

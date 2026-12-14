@@ -1,0 +1,123 @@
+/* TiempoMDZ · modo TV (JARAtiempoMDZ). Todo escala con el tamaño de la pantalla: 1rem = 16 px en una pantalla de 1920x1080. */
+html.tv{font-size:max(14px,calc(min(100vw/1920,100vh/1080)*16))}
+body.tv{--mx-dock:7.6rem}
+/* se esconde lo pensado para celular/PC */
+body.tv #permBar,body.tv #bar,body.tv .mx-dock,body.tv .mx-hud,body.tv .mx-fabs>.mx-fab,body.tv #rdBtn,body.tv #layerBtn,body.tv #offStrip{display:none!important}
+body.tv .mx-fabs{top:3.4rem;bottom:auto;right:1rem}
+body.tv .mx-zoom button{width:2.6rem;height:2.6rem;font-size:1.5rem}
+/* encabezado finito */
+body.tv #appHead{padding:.2rem 1rem;min-height:0}
+body.tv #appHead .brand{font-size:1.5rem}
+body.tv #appHead .hIcon{width:1.9rem;height:1.9rem;border-radius:.5rem}
+body.tv #appHead .creator{font-size:.7rem}
+body.tv #appHead .creator b{font-size:.8rem}
+.jara{color:#ffb020}
+/* avisos oficiales flotantes: abajo a la derecha, sobre la fila de botones */
+body.tv #al{top:auto!important;bottom:9.5rem!important;left:auto!important;right:1rem!important;width:min(30rem,36vw)!important;max-height:34%!important}
+body.tv #mapWeatherInfo{bottom:9.5rem!important;font-size:1rem}
+body.tv .mx-leg{bottom:calc(var(--mx-dock) + .8rem);right:auto;left:1rem}
+body.tv .mx-toast,body.tv .mx-rtoast{bottom:calc(var(--mx-dock) + 1.6rem);font-size:1.1rem;padding:.6rem 1.2rem}
+/* controles del radar sobre el mapa: a la derecha de los botones, sin taparlos */
+body.tv #rdBar{left:auto!important;right:1rem!important;margin:0!important;width:30rem!important;max-width:30rem!important;bottom:.8rem!important;zoom:.72;padding:6px 8px!important}
+
+/* ---------- panel superior: departamento + pronóstico (chico y que se puede cerrar) ---------- */
+#tv{position:absolute;inset:0;z-index:740;pointer-events:none;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;font-weight:400;color:#e8f1ff;-webkit-font-smoothing:antialiased}
+#tv button{font-family:inherit;color:inherit;cursor:pointer}
+#tv .tv-top{position:absolute;left:.8rem;top:.6rem;right:.8rem;display:flex;gap:.5rem;align-items:flex-start}
+.tv-dept{width:15rem;flex:none;pointer-events:auto;background:rgba(10,20,36,.9);border:1px solid #24426c;border-radius:.9rem;padding:.35rem}
+.tv-dept.open{border-color:#35b6ff}
+.tv-dsel{width:100%;display:flex;align-items:center;gap:.4rem;background:transparent;border:0;border-radius:.6rem;padding:.2rem .4rem;font-size:1.15rem;font-weight:600;text-align:left}
+.tv-dsel .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-dsel .hint{font-size:.7rem;color:#9fc0e8;font-weight:600}
+.tv-list{display:none;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.4rem;padding-top:.4rem;border-top:1px solid #24426c}
+.tv-dept.open .tv-list{display:grid}
+.tv-list button{font-size:.95rem;font-weight:500;padding:.3rem .5rem;border-radius:.5rem;background:#10223a;border:1px solid #1d3558;text-align:left}
+.tv-list button.sel{background:#12426e;border-color:#35b6ff;font-weight:700}
+.tv-note{display:none}
+.tv-fc{flex:none;width:56rem;display:grid;grid-template-columns:1.55fr 1fr 1fr 1fr;gap:.4rem;align-items:start}
+.tv-fc.off{display:none}
+.tv-d{pointer-events:auto;background:rgba(10,20,36,.88);border:1px solid #24426c;border-radius:.8rem;padding:.4rem .6rem;min-width:0}
+.tv-d.hoy{border-color:#35b6ff;background:rgba(13,32,56,.92)}
+.tv-d .q{font-size:.8rem;color:#9fc0e8;font-weight:600;text-transform:uppercase;letter-spacing:.03rem}
+.tv-d .r{display:flex;align-items:center;gap:.4rem}
+.tv-d .ic{font-size:1.7rem;line-height:1.1}
+.tv-d.hoy .ic{font-size:2.1rem}
+.tv-d .tm{font-size:1.4rem;font-weight:600;line-height:1.1}
+.tv-d.hoy .tm{font-size:1.8rem}
+.tv-d .tm small{font-size:.85rem;color:#8fb0d8;font-weight:600}
+.tv-d .ds{font-size:.88rem;color:#cfe2ff;line-height:1.3}
+.tv-d .ds b{font-weight:600}
+.tv-d .al{margin-top:.2rem;font-size:.82rem;font-weight:600;padding:.15rem .4rem;border-radius:.4rem;background:#5a3a00;border:1px solid #ffb020;color:#ffe2a8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tv-d .al.l3{background:#5a0f18;border-color:#ff4d5e;color:#ffd0d4}
+.tv-d .ok{margin-top:.2rem;font-size:.82rem;color:#8fe0b0}
+.tv-msg{grid-column:1/-1;pointer-events:auto;background:rgba(10,20,36,.9);border:1px solid #24426c;border-radius:.8rem;padding:.5rem .8rem;font-size:.95rem}
+.tv-ft{pointer-events:auto;flex:none;background:rgba(10,20,36,.9);border:1px solid #24426c;border-radius:.7rem;font-size:.9rem;font-weight:700;padding:.35rem .6rem;line-height:1}
+
+/* ---------- barra de botones (chica, abajo a la izquierda) ---------- */
+.tv-bar{position:absolute;left:.8rem;bottom:.8rem;pointer-events:auto;background:rgba(9,18,31,.92);border:1px solid #24426c;border-radius:1rem;padding:.4rem;display:grid;grid-template-columns:repeat(11,4.9rem);gap:.35rem}
+.tv-btn{position:relative;height:5.2rem;background:#10223a;border:.1rem solid #1d3558;border-radius:.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05rem;padding:0}
+.tv-btn .e{font-size:1.9rem;line-height:1.1}
+.tv-btn .l{font-size:.86rem;font-weight:600;white-space:nowrap}
+.tv-btn .k{margin-top:.2rem;font-size:.74rem;font-weight:700;color:#06182c;background:#35b6ff;border-radius:.35rem;padding:.02rem .55rem;letter-spacing:.02rem}
+.tv-btn.on{background:#12426e;border-color:#35b6ff;box-shadow:0 0 0 .15rem rgba(53,182,255,.25)}
+.tv-btn.on .k{background:#fff}
+.tv-btn.on:after{content:"";position:absolute;top:.35rem;right:.4rem;width:.45rem;height:.45rem;border-radius:50%;background:#3ddc84}
+.tv-btn:active{transform:scale(.96)}
+/* foco visible para control remoto y flechas */
+#tv button:focus{outline:none}
+#tv button:focus-visible{outline:.2rem solid #ffd23f;outline-offset:.1rem}
+/* los avisos flotantes no se muestran en esta pantalla */
+body.tv #al{display:none!important}
+/* firma: "Creado por CodeMarket" y el número más grandes que el "Asesorado por" */
+body.tv #appHead .creator{font-size:.9rem;line-height:1.15;color:#c9def5}
+body.tv #appHead .creator>span:first-child{font-size:1rem;font-weight:600}
+body.tv #appHead .creator>span:first-child b{font-size:1.1rem;font-weight:700}
+body.tv #appHead .creator a{font-size:1.25rem;font-weight:700;color:#fff;margin:.05rem 0}
+body.tv #appHead .creator .bk{font-size:.62rem;opacity:.8;margin-top:.05rem}
+body.tv #appHead .creator .bk b{font-size:.62rem}
+/* clima por hora: de día claro, de noche oscuro */
+.tv-hr{grid-column:1/-1;pointer-events:auto;display:grid;grid-template-columns:repeat(12,1fr);gap:.2rem;background:rgba(10,20,36,.88);border:1px solid #24426c;border-radius:.8rem;padding:.3rem}
+.tv-h{border-radius:.5rem;text-align:center;padding:.2rem 0;min-width:0}
+.tv-h.dia{background:linear-gradient(180deg,rgba(90,150,215,.55),rgba(60,110,170,.35));color:#fff}
+.tv-h.noche{background:linear-gradient(180deg,rgba(6,10,34,.95),rgba(14,22,60,.9));color:#cfd8ff}
+.tv-h .hr{font-size:.74rem;opacity:.9}
+.tv-h .ic{font-size:1.45rem;line-height:1.15}
+.tv-h .tt{font-size:.95rem;font-weight:600}
+.tv-h .pp{font-size:.7rem;opacity:.9;min-height:.9rem}
+.tv-d .src{font-size:.74rem;color:#8fb0d8;margin:-.05rem 0 .15rem}
+
+/* Fondo: relieve / calles + visibilidad */
+body.tv .leaflet-container{background:#0a1626}
+#tvBase{position:absolute;right:1rem;top:9.2rem;z-index:1001;width:8.2rem;background:rgba(9,18,31,.92);border:1px solid #24426c;border-radius:.8rem;padding:.4rem;display:flex;flex-direction:column;gap:.4rem;pointer-events:auto;color:#dfe9f5;font-family:"Segoe UI",system-ui,sans-serif}
+#tvBase button{display:flex;align-items:center;gap:.4rem;justify-content:center;border:1px solid #2a4a78;background:#10243d;color:#fff;border-radius:.6rem;padding:.35rem .3rem;font-size:.95rem;cursor:pointer;font-family:inherit}
+#tvBase button.on{background:#1d4f8f;border-color:#35b6ff}
+#tvBase button:focus-visible,#tvBase input:focus-visible{outline:2px solid #ffd54a;outline-offset:2px}
+#tvBase .i{font-size:1.25rem}
+#tvBase .tv-op{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem}
+#tvBase .tv-op b{color:#35b6ff;font-weight:600}
+#tvBase input[type=range]{width:100%;accent-color:#35b6ff;margin:0}
+
+#tvBase small{font-size:.75rem;line-height:1.3}
+.tv-iso{background:#fff;color:#10233f;border-radius:4px;font:700 13px system-ui;text-align:center;line-height:18px}
+.tv-d{pointer-events:auto;cursor:pointer}
+.tv-d.sel,.tv-d:focus-visible{outline:2px solid #35b6ff}
+.tv-d .vh{font-size:.75rem;color:#8fd3ff;margin-top:.2rem}
+.tv-ref{grid-column:1/-1;justify-self:start;background:rgba(9,18,31,.92);color:#fff;border-radius:.5rem;padding:.15rem .6rem;font-size:.8rem}
+.tv-iso{background:rgba(220,240,250,.92);border-radius:9px;font:600 11px system-ui;line-height:16px}
+.tv-ab{color:#fff;font:600 13px system-ui;text-align:center;text-shadow:0 1px 3px #000}.tv-ab b{display:block;font-size:21px}
+#tvCapas{position:absolute;right:5rem;top:.6rem;z-index:1002;width:15rem;max-height:75%;overflow:auto;background:rgba(9,18,31,.96);border:1px solid #24426c;border-radius:.8rem;padding:.4rem;display:flex;flex-direction:column;gap:.25rem;pointer-events:auto}
+#tvCapas[hidden]{display:none}
+#tvCapas button{background:#10243d;color:#fff;border:1px solid #2a4a78;border-radius:.5rem;padding:.35rem .5rem;font:.9rem system-ui;text-align:left;cursor:pointer}
+#tvCapas button[aria-pressed=true]{background:#1d4f8f;border-color:#35b6ff}
+#tvCapas hr{width:100%;border-color:#24426c;margin:.1rem 0}
+#tvCapasBtn.suelto{position:absolute;right:1rem;top:16rem;z-index:1001}
+#tvBase{top:auto;bottom:1.8rem}
+#tvAnim{position:absolute;right:11rem;bottom:1.8rem;z-index:1001;display:flex;align-items:center;gap:.4rem;background:rgba(9,18,31,.94);color:#fff;border:1px solid #24426c;border-radius:.8rem;padding:.4rem .6rem;pointer-events:auto;font:.8rem system-ui}
+#tvAnim[hidden]{display:none}
+#tvAnim button{background:#10243d;color:#fff;border:1px solid #2a4a78;border-radius:.5rem;width:2.4rem;height:2.2rem;cursor:pointer}
+#tvAnim input{width:11rem;accent-color:#35b6ff}
+@media (max-width:1500px){#tvAnim{bottom:8rem;right:1rem}}
+#tvAvisos{position:absolute;right:5rem;top:.6rem;z-index:1001;width:19rem;max-height:60%;overflow:auto;background:rgba(9,18,31,.94);color:#fff;border:1px solid #f0a020;border-radius:.8rem;padding:.6rem;font:.85rem system-ui;pointer-events:auto}
+#tvAvisos[hidden]{display:none}#tvAvisos p{margin:.5rem 0 0}
+.leaflet-tooltip.mx-aviso{white-space:normal;width:300px;max-width:min(300px,90vw);font:13px/1.35 system-ui;pointer-events:none}
+#tvAvisos .av-p{margin-top:.6rem}#tvAvisos .av-z{font-weight:700;font-size:.95rem}#tvAvisos .av-i{margin:.3rem 0 0 .2rem;padding-left:.5rem;border-left:3px solid;line-height:1.3}#tvAvisos .av-d{opacity:.85;font-size:.78rem}#tvAvisos small{opacity:.9}
