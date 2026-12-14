@@ -1,10 +1,14 @@
 name: Copiar datos oficiales (SMN, INPRES, METAR)
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/10 * * * *'   # respaldo: GitHub puede atrasarlo; el reloj de 5 min es el Worker
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 concurrency:
   group: datos
   cancel-in-progress: false
@@ -12,6 +16,9 @@ jobs:
   copiar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,12 +26,10 @@ jobs:
           node-version: 20
       - name: Descargar fuentes
         run: node scripts/fetch-data.mjs
-      - name: Guardar si hubo cambios
-        run: |
-          git config user.name "tiempomdz-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add data
-          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
-          git commit -m "datos: actualización automática"
-          git pull --rebase origin "${GITHUB_REF_NAME}" || true
-          git push
+      - name: Preparar la página
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Publicar
+        id: publicar
+        uses: actions/deploy-pages@v4
