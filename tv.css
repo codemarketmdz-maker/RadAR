@@ -121,3 +121,8 @@ body.tv .leaflet-container{background:#0a1626}
 #tvAvisos[hidden]{display:none}#tvAvisos p{margin:.5rem 0 0}
 .leaflet-tooltip.mx-aviso{white-space:normal;width:300px;max-width:min(300px,90vw);font:13px/1.35 system-ui;pointer-events:none}
 #tvAvisos .av-p{margin-top:.6rem}#tvAvisos .av-z{font-weight:700;font-size:.95rem}#tvAvisos .av-i{margin:.3rem 0 0 .2rem;padding-left:.5rem;border-left:3px solid;line-height:1.3}#tvAvisos .av-d{opacity:.85;font-size:.78rem}#tvAvisos small{opacity:.9}
+
+/* plan Básica: lo Pro se oculta y queda solo la tarjeta de hoy */
+.tv-btn[hidden],.tv-list button[hidden]{display:none}
+.tv-fc.basic{width:auto;grid-template-columns:18rem}
+.tv-fc.basic .tv-hr{width:42rem}

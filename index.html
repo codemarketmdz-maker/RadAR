@@ -216,7 +216,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 }
 </style>
 <style>#testBtn{display:none!important}@media (hover:hover) and (pointer:fine) and (min-width:900px){body #bar #sos,body.mx #bar #sos,#licSos{display:none!important}}</style>
-<link rel="stylesheet" href="tv.css?v=50">
+<link rel="stylesheet" href="tv.css?v=51">
 </head>
 <body class="tv">
 <div id="splash" style="position:fixed;inset:0;z-index:9999;background:#061426;color:#fff;display:grid;place-items:center;font:800 48px system-ui">RadAR</div>
@@ -443,7 +443,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 </div>
 
 <script src="leaflet/leaflet.js"></script><script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>')</script>
-<script src="config.js?v=50"></script>
+<script src="config.js?v=51"></script>
 <script src="proxy.js?v=50"></script>
 <script src="detect.js?v=33"></script>
 <script src="observed.js?v=4"></script>
@@ -1414,7 +1414,7 @@ window.addEventListener('offline',()=>setStat('Sin conexión · reintentando cad
 const qp=new URLSearchParams(location.search);
 if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 </script>
-<script src="license.js?v=50"></script>
+<script src="license.js?v=51"></script>
 <script>Forecast.init()</script>
 <script src="ui2.js?v=23"></script>
 <script src="hours.js?v=3"></script>
@@ -1424,6 +1424,6 @@ if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 (function(){const q=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),b=document.getElementById('bar');if(!b)return;
 function fit(){document.documentElement.style.setProperty('--pcBarH',(q.matches?b.offsetHeight:0)+'px')}
 fit();addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(b);setTimeout(fit,1500)})();</script>
-<script src="tv.js?v=50"></script>
+<script src="tv.js?v=51"></script>
 </body>
 </html>

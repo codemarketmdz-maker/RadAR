@@ -79,6 +79,13 @@
     ['F', '⛶', 'Pantalla', () => { safe(() => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }); }, () => !!document.fullscreenElement]
   ];
 
+  /* ---------- Básica / Pro ---------- Sin plan confirmado se muestra la Básica. */
+  const isPro = () => window.CM_TIER === 'pro';
+  const BASIC_BTNS = ['F1', 'F2', 'F5', 'F8', 'F'];
+  const basicDeps = () => ['Mendoza, Capital', 'Todo el país'].concat((window.CM_CFG && window.CM_CFG.basicDeps) || ['Godoy Cruz', 'Guaymallén', 'Las Heras']);
+  const okBtn = k => isPro() || BASIC_BTNS.includes(k);
+  const okDep = i => isPro() || basicDeps().includes(DEPS[i][0]);
+
   let root, listEl, deptEl, selBtn, fcEl, barEl, idx = 0, token = 0, fcTimer = 0, rayTimer = 0, lastFc = null;
 
   /* Relieve siempre de fondo: base sombreada + sombras multiplicadas por encima del satélite */
@@ -101,12 +108,12 @@
   let baseK = LSget('tv_capa') || 'topo', baseL = null, seaL = null, shadeL = null, nameL = null, hdL = null;
   const flag = { sea: LSget('tv_sea') !== '0', shade: LSget('tv_shade') !== '0', name: LSget('tv_name') !== '0' };
   function layersApply() {
-    const b = BASES.find(x => x[0] === baseK) || BASES[0];
+    const k = isPro() ? baseK : 'fis', b = BASES.find(x => x[0] === k) || BASES[0];
     if (baseL) map.removeLayer(baseL);
     baseL = L.tileLayer(b[2], { pane: pane('tvFondo', 100), maxNativeZoom: b[3], maxZoom: 18, attribution: b[1] + ': NASA, Esri, OpenStreetMap, OpenTopoMap' }).addTo(map);
     if (hdL) map.removeLayer(hdL);
     hdL = b[0] === 'topo' || b[0] === 'fis' ? L.tileLayer(esri('World_Imagery'), { pane: 'tvFondo', minZoom: 8, maxZoom: 18, zIndex: 2 }).addTo(map) : null;
-    [[seaL, flag.sea], [shadeL, flag.shade], [nameL, flag.name]].forEach(([l, on]) => { if (on) l.addTo(map); else map.removeLayer(l); });
+    [[seaL, isPro() && flag.sea], [shadeL, isPro() && flag.shade], [nameL, flag.name]].forEach(([l, on]) => { if (on) l.addTo(map); else map.removeLayer(l); });
   }
   /* temperatura del agua (NASA MUR): se publica con atraso, por eso pide de hace 2 días y, si falla, retrocede */
   function seaMake() {
@@ -131,17 +138,19 @@
     p.id = 'tvCapas'; p.hidden = true;
     btn.type = 'button'; btn.id = 'tvCapasBtn'; btn.textContent = '🗺️'; btn.title = 'Capas del mapa (C)'; btn.setAttribute('aria-label', btn.title);
     const draw = () => {
-      p.innerHTML = BASES.map(b => '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === baseK) + '">' + b[1] + '</button>').join('') + '<hr>' +
-        [['sea', 'Temperatura del agua'], ['shade', 'Sombras de relieve'], ['name', 'Nombres y límites']].map(f => '<button type="button" data-f="' + f[0] + '" aria-pressed="' + flag[f[0]] + '">' + f[1] + '</button>').join('');
+      const pro = isPro();
+      p.innerHTML = BASES.filter(b => pro || b[0] === 'fis').map(b => '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === (pro ? baseK : 'fis')) + '">' + b[1] + '</button>').join('') + '<hr>' +
+        [['sea', 'Temperatura del agua'], ['shade', 'Sombras de relieve'], ['name', 'Nombres y límites']].filter(f => pro || f[0] === 'name').map(f => '<button type="button" data-f="' + f[0] + '" aria-pressed="' + flag[f[0]] + '">' + f[1] + '</button>').join('');
     };
     p.onclick = e => {
       const t = e.target.closest('button'); if (!t) return;
       const { b, f } = t.dataset;
-      if (b) { baseK = b; LSset('tv_capa', b); } else { flag[f] = !flag[f]; LSset('tv_' + f, flag[f] ? '1' : '0'); }
+      if (b) { if (isPro()) { baseK = b; LSset('tv_capa', b); } } else { flag[f] = !flag[f]; LSset('tv_' + f, flag[f] ? '1' : '0'); }
       layersApply(); draw(); p.querySelector(b ? '[data-b="' + b + '"]' : '[data-f="' + f + '"]').focus();
     };
     btn.onclick = () => { p.hidden = !p.hidden; if (!p.hidden) { draw(); p.querySelector('button').focus(); } };
     w.appendChild(p);
+    window.addEventListener('cm-tier', () => { p.hidden = true; });
     const z = document.querySelector('.mx-zoom'); if (z) z.prepend(btn); else { btn.className = 'suelto'; w.appendChild(btn); }
   }
   /* infrarrojo sin fondo gris: el suelo despejado queda transparente y solo se ven las nubes */
@@ -350,6 +359,29 @@
     barEl.querySelectorAll('.tv-btn').forEach((b, i) => { const f = BTNS[i][4]; b.classList.toggle('on', !!(f && safe(f, false))); });
   }
 
+  /* Aplica el plan: oculta lo que no corresponde y apaga lo Pro que haya quedado encendido */
+  function applyTier() {
+    const pro = isPro();
+    BTNS.forEach((b, i) => { barEl.children[i].hidden = !okBtn(b[0]); });
+    barEl.style.gridTemplateColumns = 'repeat(' + BTNS.filter(b => okBtn(b[0])).length + ',4.9rem)';
+    listEl.querySelectorAll('button').forEach(b => { b.hidden = !okDep(+b.dataset.i); });
+    fcEl.classList.toggle('basic', !pro);
+    if (!pro) {
+      const S = safe(() => window.__mxState().S, {});
+      ['rain', 'rayos', 'temp', 'smn'].forEach(k => { if (S[k]) safe(() => window.mxSet(k, false)); });
+      safe(() => { if (radarOn) $('radar').click(); });
+      if (chipOn('stn')()) chip('stn');
+      if (isoOn) isoToggle();
+      if (avOn) avisos();
+      if (radOn) allRadars();
+      if (geoOn) { geoSet(false); cloudApply(); }
+    }
+    if (shadeL) layersApply();
+    selDay = null;
+    if (!okDep(idx)) choose(DEPS.length - 1, true); else if (lastJ) loadForecast();
+    syncOn();
+  }
+
   /* ---------- selector de departamentos ---------- */
   const listOpen = () => deptEl.classList.contains('open');
   function toggleList(force) {
@@ -363,7 +395,10 @@
     selBtn.querySelector('.nm').textContent = DEPS[idx][0];
   }
   function choose(i, keepList) {
-    idx = (i + DEPS.length) % DEPS.length; LSset('tv_dept', String(idx)); markSel();
+    const n = DEPS.length, step = i < idx ? -1 : 1;
+    let next = (i + n) % n;
+    while (!okDep(next)) next = (next + step + n) % n;     // en Básica se saltean los departamentos Pro
+    i = idx = next; LSset('tv_dept', String(idx)); markSel();
     const d = DEPS[idx];
     safe(() => { located = true; });                       // que el GPS no vuelva a mover el mapa
     safe(() => i === DEPS.length - 1 ? map.fitBounds([[-55.1, -73.6], [-21.8, -53.6]]) : map.setView([d[1], d[2]], d[3], { animate: true }));
@@ -463,7 +498,7 @@
     }
   }
   function paint(j, my) {
-    fcEl.innerHTML = [0, 1, 2, 3].map(i => j.daily.time[i] != null ? card(j, i, j.current) : '').join('') + (idx === DEPS.length - 1 ? '<div class="tv-ref">Pronóstico de Mendoza, Capital</div>' : '');
+    fcEl.innerHTML = (isPro() ? [0, 1, 2, 3] : [0]).map(i => j.daily.time[i] != null ? card(j, i, j.current) : '').join('') + (idx === DEPS.length - 1 ? '<div class="tv-ref">Pronóstico de Mendoza, Capital</div>' : '');
     lastJ = j; showHours();
     fcTimer = setTimeout(loadForecast, 15 * 60e3);
     extras(my); refreshNow(my, j);
@@ -560,7 +595,7 @@
     });
     if (best) best.focus(); else if (!listOpen() && (dir === 'ArrowLeft' || dir === 'ArrowRight') && a.id === 'tvSel') choose(idx + (dir === 'ArrowRight' ? 1 : -1), true);
   }
-  function run(k) { const i = BTNS.findIndex(b => b[0] === k); if (i < 0) return; const b = barEl.children[i]; b.classList.add('on'); BTNS[i][3](); setTimeout(syncOn, 150); }
+  function run(k) { const i = BTNS.findIndex(b => b[0] === k); if (i < 0 || !okBtn(k)) return; const b = barEl.children[i]; b.classList.add('on'); BTNS[i][3](); setTimeout(syncOn, 150); }
   window.addEventListener('keydown', e => {
     if (e.ctrlKey || e.altKey || e.metaKey || typing(e.target)) return;
     const k = e.key;
@@ -576,7 +611,7 @@
     if (/^c$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); const c = $('tvCapasBtn'); if (c) c.click(); } return; }
     if (/^f$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run(k.toUpperCase()); } return; }
     if (k === '[' || k === ']') { if (!modalOpen()) { e.preventDefault(); cloudStep(k === '[' ? -10 : 10); } return; }
-    if (k === 'g' || k === 'G') { if (!modalOpen()) { e.preventDefault(); geoSet(!geoOn); cloudApply(); setTimeout(syncOn, 120); } return; }
+    if (k === 'g' || k === 'G') { if (!modalOpen() && isPro()) { e.preventDefault(); geoSet(!geoOn); cloudApply(); setTimeout(syncOn, 120); } return; }
     if (k === 'd' || k === 'D') { if (!modalOpen()) { e.preventDefault(); toggleList(); } return; }
     if (k === '+' || k === '=') { safe(() => map.zoomIn()); return; }
     if (k === '-' || k === '_') { safe(() => map.zoomOut()); return; }
@@ -607,7 +642,8 @@
     safe(borde);
     safe(() => map.keyboard.disable());                      // las flechas mueven el foco, no el mapa
     idx = DEPS.length - 1;   // al abrir: todo el país
-    markSel(); choose(idx, true); syncOn();
+    markSel(); choose(idx, true);
+    window.addEventListener('cm-tier', applyTier); applyTier();
     // el mapa se mide de nuevo cuando cambia el tamaño del lugar donde está (sin esto queda una franja sin mapa abajo)
     const fix = () => safe(() => map.invalidateSize({ animate: false }));
     [150, 700, 1600, 3500].forEach(t => setTimeout(fix, t)); window.addEventListener('resize', fix);
