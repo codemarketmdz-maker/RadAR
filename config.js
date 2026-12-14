@@ -1,7 +1,7 @@
 /* RadAR · configuración */
 window.CM_CFG = {
   brand: 'CodeMarket',
-  proxy: 'https://radar.codemarketmdz.workers.dev',   // PEGÁ ACÁ la URL del Worker NUEVO, ej. https://radar-api.TU-CUENTA.workers.dev
+  proxy: 'https://radar-api.codemarketmdz.workers.dev',   // PEGÁ ACÁ la URL del Worker NUEVO, ej. https://radar-api.TU-CUENTA.workers.dev
   waNumber: '5492615117220',
   mpLinks: { basic: '', pro: '' },
   prices: { basic: '', pro: '' },
