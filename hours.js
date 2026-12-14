@@ -1,4 +1,4 @@
-/* TiempoMDZ 1.13 · Clima por horas (próximas 24 h) del lugar que se está mirando.
+/* RadAR 1.13 · Clima por horas (próximas 24 h) del lugar que se está mirando.
    Se abre desde el botón "Por horas" de la tarjeta del clima del mapa. */
 (function (root) {
   'use strict';

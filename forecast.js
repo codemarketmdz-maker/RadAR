@@ -112,8 +112,8 @@
 
   /* ---------- pantalla ---------- */
   const $ = id => document.getElementById(id);
-  const LSget = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const LSget = (k) => { try { return JSON.parse(localStorage.getItem('radar_' + k) || 'null'); } catch (e) { return null; } };
+  const LSset = (k, v) => { try { localStorage.setItem('radar_' + k, JSON.stringify(v)); } catch (e) {} };
   let place = null, token = 0;
 
   function fmtDay(k) {

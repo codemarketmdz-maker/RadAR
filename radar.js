@@ -1,4 +1,4 @@
-/* Radar del SMN en TiempoMDZ (versión web).
+/* Radar del SMN en RadAR (versión web).
    Muestra las últimas imágenes de radar (una cada 10 min) con animación, a través del Worker propio (licencias/worker.js, rutas /radar/list y /radar/img).
    Necesita CM_CFG.proxy (o licUrl) con la dirección del Worker. Fuente de los datos: Servicio Meteorológico Nacional.
    Radares con ubicación calibrada (hoy Santa Rosa, Mendoza): se pueden superponer sobre el mapa. La imagen del SMN es un dibujo (proyección azimutal
@@ -255,7 +255,7 @@
     }
     let bad = 0, first = null;
     let q = await get('/health', '/health');
-    if (q) { let j = null; try { j = JSON.parse(q.x); } catch (e) { } if (q.r.ok && j && j.servicio === 'tiempomdz-datos') P('✔ /health  OK (' + q.ms + ' ms) · token SMN: ' + j.token_smn); else { bad++; P('✖ /health  HTTP ' + q.r.status); P('   ' + hint(q.r.status, q.x)); } } else bad++;
+    if (q) { let j = null; try { j = JSON.parse(q.x); } catch (e) { } if (q.r.ok && j && j.servicio === 'radar-datos') P('✔ /health  OK (' + q.ms + ' ms) · token SMN: ' + j.token_smn); else { bad++; P('✖ /health  HTTP ' + q.r.status); P('   ' + hint(q.r.status, q.x)); } } else bad++;
     q = await get('/estaciones', '/estaciones');
     if (q) { let j = null; try { j = JSON.parse(q.x); } catch (e) { } if (q.r.ok && Array.isArray(j)) P('✔ /estaciones  OK · ' + j.length + ' estaciones (' + q.ms + ' ms)'); else { bad++; P('✖ /estaciones  HTTP ' + q.r.status); P('   ' + hint(q.r.status, q.x)); } } else bad++;
     q = await get('/radar/list', '/radar/list?id=RMA19_240');

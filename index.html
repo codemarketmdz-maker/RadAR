@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="tv">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TiempoMDZ · Tiempo y alertas de Argentina</title>
+<title>RadAR · Tiempo y alertas de Argentina</title>
 <meta name="theme-color" content="#12171d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TiempoMDZ">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="radar-icon.svg">
+<link rel="apple-touch-icon" href="radar-icon.svg">
 <link rel="stylesheet" href="leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
 <style>
 :root{--ink:#e8ebef;--paper:#12171d;--line:#2b3440;--bg:#171d25;--l1:#d98a00;--l2:#ef6c00;--l3:#c62828}
@@ -216,10 +216,13 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 }
 </style>
 <style>#testBtn{display:none!important}@media (hover:hover) and (pointer:fine) and (min-width:900px){body #bar #sos,body.mx #bar #sos,#licSos{display:none!important}}</style>
+<link rel="stylesheet" href="tv.css?v=50">
 </head>
-<body>
+<body class="tv">
+<div id="splash" style="position:fixed;inset:0;z-index:9999;background:#061426;color:#fff;display:grid;place-items:center;font:800 48px system-ui">RadAR</div>
+<script>setTimeout(function(){var e=document.getElementById("splash");if(e)e.remove()},8000)</script>
 
-<header id="appHead"><div class="hl"><img class="hIcon" src="icon-192.png" alt="" width="28" height="28"><span class="brand"><span class="bn">Tiempo<b>MDZ</b></span> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
+<header id="appHead"><div class="hl"><img class="hIcon" src="radar-icon.svg" alt="" width="28" height="28"><span class="brand"><span class="bn">Rad<b>AR</b></span> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
 <div id="mapSearch"><input id="placeSearch" placeholder="Buscar localidad o provincia (ej. Rafaela, Santa Fe)" autocomplete="off"><button id="placeGo">Buscar</button></div>
 
 <div id="stat">Consultando…</div>
@@ -412,14 +415,8 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
     <p class="msg" id="licStatus"></p>
     <div id="licPlans"></div>
     <div class="sec">
-      <h3>1 · Pedí tu licencia</h3>
-      <p class="note" style="margin-top:0">Elegí un plan, pagá y mandanos este ID (el botón de WhatsApp ya lo incluye). Te enviamos una clave que sirve solo en este equipo.</p>
-      <div class="devid" id="licDev">····-····</div>
-      <div class="pre"><button class="btn" id="licCopy">Copiar ID</button></div>
-    </div>
-    <div class="sec">
-      <h3>2 · Pegá la clave que te enviamos</h3>
-      <textarea id="licKey" placeholder="CMDZ1.…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <h3>Pegá tu clave de API</h3>
+      <textarea id="licKey" placeholder="radar_…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="pre" style="margin-top:6px"><button class="btn" id="licPaste">📋 Pegar</button><button class="btn g" id="licGo">Activar</button></div>
       <p class="msg" id="licMsg"></p>
     </div>
@@ -446,15 +443,15 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 </div>
 
 <script src="leaflet/leaflet.js"></script><script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>')</script>
-<script src="proxy.js?v=6"></script>
+<script src="config.js?v=50"></script>
+<script src="proxy.js?v=50"></script>
 <script src="detect.js?v=33"></script>
 <script src="observed.js?v=4"></script>
 <script src="smn.js?v=1"></script>
-<script src="config.js?v=41"></script>
 <script src="forecast.js?v=30"></script>
 <script>
 const $=id=>document.getElementById(id);
-const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('radar_'+k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('radar_'+k,JSON.stringify(v))}catch(e){}}};
 
 let cfg=mergeCfg(LS.get('climaCfg',{}));
 if(cfg.frostV!==3){if(Number(cfg.frostC)===2)cfg.frostC=3;cfg.frostV=3;LS.set('climaCfg',cfg)}   // el umbral de helada por defecto pasó de 2 a 3 °C
@@ -1248,16 +1245,7 @@ document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{
     b.setAttribute('aria-pressed',String(target.classList.contains('on')));
   }
 });
-$('openLicense').onclick=()=>{
-  // Cerrar Avisos antes de abrir Licencia: evita que el modal quede detrás.
-  $('cfgModal').classList.remove('active');
-  if(window.AndroidBridge && $('licBtn')) $('licBtn').click();
-  else {
-    $('licModal').classList.add('active');
-    $('licStatus').textContent='La gestión de licencias está disponible dentro de la aplicación Android.';
-    $('licPlans').innerHTML='<p class="note">Abrí TiempoMDZ desde el celular para consultar tu estado de licencia y activar un plan.</p>';
-  }
-};
+$('openLicense').onclick=()=>{$('cfgModal').classList.remove('active');openLicense()};
 (function(){const box=$('sndList');if(!box)return;SND_ORDER.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='btn snd';b.textContent=SND_NAMES[k][0]+' '+SND_NAMES[k][1];b.onclick=()=>{try{if(window.AndroidBridge&&AndroidBridge.previewSound){AndroidBridge.previewSound(k);return}}catch(e){}playSound(k)};box.appendChild(b)})})();
 async function searchMapPlace(){
   const q=$('placeSearch').value.trim();if(!q)return;
@@ -1426,7 +1414,7 @@ window.addEventListener('offline',()=>setStat('Sin conexión · reintentando cad
 const qp=new URLSearchParams(location.search);
 if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 </script>
-<script src="license.js?v=32"></script>
+<script src="license.js?v=50"></script>
 <script>Forecast.init()</script>
 <script src="ui2.js?v=23"></script>
 <script src="hours.js?v=3"></script>
@@ -1436,6 +1424,6 @@ if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 (function(){const q=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),b=document.getElementById('bar');if(!b)return;
 function fit(){document.documentElement.style.setProperty('--pcBarH',(q.matches?b.offsetHeight:0)+'px')}
 fit();addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(b);setTimeout(fit,1500)})();</script>
-<script src="tv.js?v=24"></script>
+<script src="tv.js?v=50"></script>
 </body>
 </html>

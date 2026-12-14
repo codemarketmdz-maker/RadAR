@@ -1,4 +1,4 @@
-/* Estaciones agrometeorológicas (FePEDI · ISCAMEN · COVIAR, datos de EVOLUS IoT) en TiempoMDZ.
+/* Estaciones agrometeorológicas (FePEDI · ISCAMEN · COVIAR, datos de EVOLUS IoT) en RadAR.
    1) Capa "Estaciones" en el mapa: temperatura actual, humedad, punto de rocío y mín./máx. del día de cada estación.
    2) Cruce con las alertas: usa las estaciones cercanas a cada lugar para
         · confirmar helada cuando una estación cercana ya está en el umbral de helada,
@@ -10,8 +10,8 @@
   const BASE = 'https://fepedi.evolus.com.ar/estaciones/data.json';
   const HK = 'tmdz_stn_hist_v1', KEEP_MS = 3 * 3600e3, RADIUS_KM = 30, MAX_AGE_MIN = 90;
   const COLORS = { FEPEDI: '#f5b301', ISCAMEN: '#ff7a1a', COVIAR: '#9b5de5' };
-  const lsg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  const lsg = k => { try { return localStorage.getItem('radar_' + k); } catch (e) { return null; } };
+  const lss = (k, v) => { try { localStorage.setItem('radar_' + k, v); } catch (e) { } };
   let list = [], at = 0, hist = {}, group = null, on = false, timer = null, first = true, fitted = false;
   try { hist = JSON.parse(lsg(HK) || '{}') || {}; } catch (e) { hist = {}; }
 

@@ -1,4 +1,4 @@
-/* TiempoMDZ Web · acceso a fuentes oficiales sin CORS.
+/* RadAR Web · acceso a fuentes oficiales sin CORS.
    GitHub Pages es estático: el navegador bloquea (CORS) la lectura directa de SMN, INPRES, METAR (aviationweather.gov)
    y Contingencias Mendoza. Este archivo intercepta fetch() SOLO para esos sitios y los pide a través de un proxy:
      1) el proxy propio (Cloudflare Worker, ver worker.js) si CM_CFG.proxy está configurado  → recomendado, estable
@@ -43,8 +43,33 @@
     } catch (err) { return null; }
   }
   const MAX_MS = 16000;
+  /* ---- Sesión RadAR: el Worker decide prueba / Básica / Pro y entrega un token corto ---- */
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  g.radarDevice = () => { let id = get('radar_device'); if (!id) { id = 'RADAR-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(); set('radar_device', id); } return id; };
+  let pending = null;
+  g.radarStatus = function (newKey) {
+    const run = async () => {
+      const lite = [navigator.platform, navigator.language, screen.width + 'x' + screen.height].join('|');
+      const r = await nativeFetch(cfg() + '/status', { method: 'POST', body: JSON.stringify({ device: g.radarDevice(), key: newKey || get('radar_key') || '', fp: await sha(lite + navigator.userAgent + navigator.hardwareConcurrency), fpl: await sha(lite) }) });
+      const s = await r.json(); if (!s.state) throw new Error(s.error || 'sin respuesta');
+      if (newKey && s.state === 'licensed') set('radar_key', newKey);
+      if (!newKey || s.state === 'licensed') { s.at = Date.now(); set('radar_status', JSON.stringify(s)); }
+      return s;
+    };
+    if (newKey) return run();
+    return pending || (pending = run().finally(() => { pending = null; }));
+  };
+  const token = async () => {
+    let s = null; try { s = JSON.parse(get('radar_status')); } catch (e) { }
+    if (!s || !s.token || s.tokenExp < Date.now() + 60e3) { try { s = await g.radarStatus(); } catch (e) { } }
+    return (s && s.token) || '';
+  };
+  const authFetch = async (url, init) => { const t = await token(); return nativeFetch(url, Object.assign({}, init, { headers: Object.assign({}, init && init.headers, t ? { Authorization: 'Bearer ' + t } : {}) })); };
   g.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url);
+    if (cfg() && String(url).startsWith(cfg() + '/')) return authFetch(url, init);
     let u; try { u = new URL(url, g.location && g.location.href); } catch (e) { return nativeFetch(input, init); }
     const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method !== 'GET' || !/^https?:$/.test(u.protocol) || u.origin === (g.location && g.location.origin) || !HOSTS.test(u.hostname)) return nativeFetch(input, init);
@@ -64,9 +89,9 @@
       const fail = (r, why) => { errs.push(r.n + ' ' + why); if (--left === 0) { if (last) finish(resolve, last); else finish(reject, new Error(errs.join(', '))); } };
       routes.forEach(r => {
         const c = new AbortController(); ctrls.push(c);
-        nativeFetch(r.url, Object.assign({}, base, { signal: c.signal, mode: 'cors', credentials: 'omit' })).then(resp => {
+        (r.own ? authFetch : nativeFetch)(r.url, Object.assign({}, base, { signal: c.signal, mode: 'cors', credentials: 'omit' })).then(resp => {
           // 429/503 reales del SMN pasan tal cual (el código existente espera unos minutos); 401/403/5xx de un proxy no cuentan
-          if (resp.ok || (r.own && resp.status !== 502 && resp.status !== 504 && resp.status !== 403)) finish(resolve, resp);
+          if (resp.ok || (r.own && resp.status !== 502 && resp.status !== 504 && resp.status !== 403 && resp.status !== 401)) finish(resolve, resp);
           else { if (resp.status === 429 || resp.status === 503) last = resp; fail(r, 'HTTP ' + resp.status); }
         }, e => { if (r.direct) directBad[u.hostname] = true; fail(r, short(e)); });
       });

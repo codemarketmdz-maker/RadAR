@@ -1,4 +1,4 @@
-/* TiempoMDZ · modo TV. JARAtiempoMDZ. Se activa SOLO al abrir  https://…/Clima/tv/  (o con ?tv=1 al final de la dirección normal).
+/* RadAR · modo TV. RadAR. Se activa SOLO al abrir  https://…/Clima/tv/  (o con ?tv=1 al final de la dirección normal).
    - Botones grandes con teclas F1 a F10 (también teclas 1-9 y 0), táctil, mouse, flechas y OK del control remoto.
    - Selector de los 18 departamentos de Mendoza: acerca el mapa y muestra hoy + 3 días.
    No cambia nada de la web normal: usa los mismos botones y capas que ya existen. */
@@ -16,13 +16,12 @@
   ];
   const $ = id => document.getElementById(id);
   const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
-  const LSget = k => safe(() => localStorage.getItem(k));
-  const LSset = (k, v) => safe(() => localStorage.setItem(k, v));
+  const LSget = k => safe(() => localStorage.getItem('radar_' + k));
+  const LSset = (k, v) => safe(() => localStorage.setItem('radar_' + k, v));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   document.documentElement.classList.add('tv');
   document.body.classList.add('tv');
-  const lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'tv.css?v=24'; document.head.appendChild(lk);
 
   /* ---------- botones F1 a F10 ---------- */
   const chip = k => { const b = document.querySelector('.mx-dock .mx-chip[data-k="' + k + '"]'); if (b) b.click(); };
@@ -585,9 +584,9 @@
   }, true);
 
   function brand() {
-    safe(() => { const bn = document.querySelector('#appHead .bn'); if (bn) bn.innerHTML = '<span class="jara">JARA</span>tiempo<b>MDZ</b>'; });
-    safe(() => { const i = document.querySelector('#appHead .hIcon'); if (i) i.src = 'tv/jara-icon.svg'; });
-    safe(() => { document.title = 'JARAtiempoMDZ'; document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => { l.href = 'tv/jara-icon.svg'; l.removeAttribute('sizes'); l.type = 'image/svg+xml'; }); });
+    safe(() => { const bn = document.querySelector('#appHead .bn'); if (bn) bn.innerHTML = 'Rad<b>AR</b>'; });
+    safe(() => { const i = document.querySelector('#appHead .hIcon'); if (i) i.src = 'radar-icon.svg'; });
+    safe(() => { document.title = 'RadAR'; document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => { l.href = 'radar-icon.svg'; l.removeAttribute('sizes'); l.type = 'image/svg+xml'; }); });
   }
   /* Los círculos de "tormenta" del modelo (amarillo, rojo y violeta) son estimaciones en puntos de referencia, no nubes reales:
      en la TV no se dibujan. Lo que se ve en el mapa es lo observado: radar SMN, rayos, satélite y estaciones. */
@@ -615,6 +614,7 @@
     safe(() => { const w = $('mapWrap'); if (w && window.ResizeObserver) new ResizeObserver(fix).observe(w); });
     setInterval(syncOn, 800);
     setTimeout(() => { if (chipOn('stn')()) chip('stn'); relief(); cloudApply(); }, 1800);
+    const sp = $('splash'); if (sp) sp.remove();
   }
   if (document.readyState === 'complete') setTimeout(init, 300); else window.addEventListener('load', () => setTimeout(init, 300));
 })();

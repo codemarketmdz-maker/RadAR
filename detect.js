@@ -39,7 +39,7 @@
     if (!isFinite(lat) || !isFinite(lon)) return null;
     const k = lat.toFixed(2) + ',' + lon.toFixed(2);
     let cache = {};
-    try { cache = JSON.parse(localStorage.getItem('geoCache') || '{}') || {}; } catch (e) { }
+    try { cache = JSON.parse(localStorage.getItem('radar_geoCache') || '{}') || {}; } catch (e) { }
     if (cache[k]) return cache[k];
     if (onlyCache) return null;
     const clean = n => String(n || '').replace(/^(Departamento|Partido|Municipio|Ciudad|Comuna) de /i, '').trim();
@@ -56,7 +56,7 @@
       } catch (e) { }
     }
     if (!name) return null;
-    try { const ks = Object.keys(cache); if (ks.length > 80) delete cache[ks[0]]; cache[k] = name; localStorage.setItem('geoCache', JSON.stringify(cache)); } catch (e) { }
+    try { const ks = Object.keys(cache); if (ks.length > 80) delete cache[ks[0]]; cache[k] = name; localStorage.setItem('radar_geoCache', JSON.stringify(cache)); } catch (e) { }
     return name;
   };
   /* ---- Resumen del clima actual para la notificación fija (lo usan la app abierta y la vigilancia de fondo) ---- */
@@ -304,11 +304,11 @@
   const CUR_FULL = 'temperature_2m,relative_humidity_2m,precipitation,weather_code,is_day,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cape,lifted_index';
   const BLK = 'wxBlock';
   let blocks = {};
-  try { blocks = JSON.parse((g.localStorage && g.localStorage.getItem(BLK)) || '{}') || {}; } catch (e) {}
+  try { blocks = JSON.parse((g.localStorage && g.localStorage.getItem('radar_' + BLK)) || '{}') || {}; } catch (e) {}
   const isBlocked = n => (blocks[n] || 0) > Date.now();
   function setBlock(n, ms) {
     blocks[n] = Date.now() + ms;
-    try { g.localStorage && g.localStorage.setItem(BLK, JSON.stringify(blocks)); } catch (e) {}
+    try { g.localStorage && g.localStorage.setItem('radar_' + BLK, JSON.stringify(blocks)); } catch (e) {}
   }
   const untilMidnight = () => { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return d - Date.now(); };
   async function getJ(url, ms) {

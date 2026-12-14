@@ -1,4 +1,4 @@
-/* TiempoMDZ 1.11 · mapa interactivo: dock de capas, viento animado, rumbo de nubes, temperatura,
+/* RadAR 1.11 · mapa interactivo: dock de capas, viento animado, rumbo de nubes, temperatura,
    avisos SMN, panel de Contingencias Mendoza. Se apoya en lo que ya existe en index.html. */
 (function (root) {
   'use strict';
@@ -131,8 +131,8 @@
   /* ===================== interfaz ===================== */
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const LSg = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-  const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const LSg = (k, d) => { try { const v = localStorage.getItem('radar_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const LSs = (k, v) => { try { localStorage.setItem('radar_' + k, JSON.stringify(v)); } catch (e) { } };
   const safe = (name, fn) => { try { return fn(); } catch (e) { try { console.error('ui2:' + name, e); } catch (x) { } } };
   const buzz = () => { try { if (typeof hap === 'function') hap(); } catch (e) { } };
   const mapWrap = $('mapWrap');
@@ -477,7 +477,7 @@
   function refreshHUD() {
     const c = (typeof lastC !== 'undefined' && lastC) || (typeof last !== 'undefined' && last && last[0] && last[0].c);
     let name = ''; try { name = cur().name; } catch (e) { }
-    if (!c) { hud.innerHTML = '<div class="r1"><b>TiempoMDZ</b></div><div class="r2"><span class="wx">Buscando datos del tiempo…</span></div>'; return; }
+    if (!c) { hud.innerHTML = '<div class="r1"><b>RadAR</b></div><div class="r2"><span class="wx">Buscando datos del tiempo…</span></div>'; return; }
     const w = wxText(c.weather_code, c.is_day == null ? undefined : Number(c.is_day) === 1), sp = Math.round(c.wind_speed_10m || 0), wc = windClass(sp), dir = c.wind_direction_10m;
     const nAl = (typeof curEvents !== 'undefined' && curEvents) ? curEvents.length : 0;
     const rain = Number(c.precipitation || 0);
