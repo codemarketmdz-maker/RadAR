@@ -1,36 +1,63 @@
 name: Copiar datos oficiales (SMN, INPRES, METAR)
+
 on:
   schedule:
-    - cron: '*/10 * * * *'   # respaldo: GitHub puede atrasarlo; el reloj de 5 min es el Worker
+    - cron: '*/10 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
+
 permissions:
-  actions: read
   contents: read
-  pages: write
-  id-token: write
+  actions: read
+
 concurrency:
   group: datos
   cancel-in-progress: false
+
 jobs:
-  copiar:
+
+  preparar:
+    name: Descargar datos y preparar página
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+
+    permissions:
+      contents: read
+      pages: write
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Descargar fuentes
+
+      - name: Descargar fuentes oficiales
         run: node scripts/fetch-data.mjs
-      - name: Preparar la página
+
+      - name: Subir página preparada
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - name: Publicar
+
+  publicar:
+    name: Publicar RadAR
+    needs: preparar
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+
+    steps:
+      - name: Publicar en GitHub Pages
         id: publicar
         uses: actions/deploy-pages@v4
