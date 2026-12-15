@@ -217,13 +217,14 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 }
 </style>
 <style>#testBtn{display:none!important}@media (hover:hover) and (pointer:fine) and (min-width:900px){body #bar #sos,body.mx #bar #sos,#licSos{display:none!important}}</style>
-<link rel="stylesheet" href="tv.css?v=51">
+<style>body.tv #quickLayers,body.tv #bar,body.tv #permBar,body.tv #offStrip,body.tv #layerBtn,body.tv #rdBtn{display:none!important}</style>
+<link rel="stylesheet" href="tv.css?v=54">
 </head>
 <body class="tv">
-<div id="splash" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;transition:opacity .5s;font-family:system-ui,'Segoe UI',sans-serif;color:#0b3b78"><img src="tiempo-logo.png" alt="TIEMPO web" style="width:min(86vw,560px);height:auto"><div style="font-size:18px;font-weight:600;margin-top:8px">Creada por <b>CodeMarket</b></div><div style="font-size:15px;color:#4a6a8f">Asesorado por <b>Fernando Jara</b> ®</div></div>
+<div id="splash" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;transition:opacity .5s;font-family:system-ui,'Segoe UI',sans-serif;color:#0b3b78"><img src="tiempo-logo.png" alt="TIEMPO web" style="width:min(86vw,560px);height:auto"><div style="font-size:18px;font-weight:600;margin-top:8px">Creada por <b>CodeMarket</b></div><div style="font-size:15px;color:#4a6a8f">Meteorólogo <b>Fernando Jara</b> ®</div></div>
 <script>(function(){var t0=Date.now(),done=false;function hide(){if(done)return;done=true;var e=document.getElementById("splash");if(!e)return;e.style.opacity="0";setTimeout(function(){if(e.parentNode)e.remove()},500)}function go(){setTimeout(hide,Math.max(0,1800-(Date.now()-t0)))}window.hideSplash=go;if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(hide,5000)})()</script>
 
-<header id="appHead"><div class="hl"><span class="brand"><img class="hLogo" src="tiempo-logo.png" alt="TIEMPO web"> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
+<header id="appHead"><div class="hl"><span class="brand"><img class="hLogo" src="tiempo-logo.png" alt="TIEMPO web"> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Meteorólogo <b>Fernando Jara</b> ®</span></div></header>
 <div id="mapSearch"><input id="placeSearch" placeholder="Buscar localidad o provincia (ej. Rafaela, Santa Fe)" autocomplete="off"><button id="placeGo">Buscar</button></div>
 
 <div id="stat">Consultando…</div>
@@ -446,9 +447,9 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 </div>
 
 <script src="leaflet/leaflet.js"></script><script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>')</script>
-<script src="config.js?v=51"></script>
+<script src="config.js?v=52"></script>
 <script src="proxy.js?v=50"></script>
-<script src="detect.js?v=34"></script>
+<script src="detect.js?v=35"></script>
 <script src="observed.js?v=4"></script>
 <script src="smn.js?v=1"></script>
 <script src="forecast.js?v=30"></script>
@@ -1457,9 +1458,9 @@ window.addEventListener('offline',()=>setStat('Sin conexión · reintentando cad
 const qp=new URLSearchParams(location.search);
 if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 </script>
-<script src="license.js?v=51"></script>
+<script src="license.js?v=52"></script>
 <script>Forecast.init()</script>
-<script src="ui2.js?v=24"></script>
+<script src="ui2.js?v=25"></script>
 <script src="hours.js?v=3"></script>
 <script src="radar.js?v=19"></script>
 <script src="stations.js?v=4"></script>
@@ -1467,6 +1468,6 @@ if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 (function(){const q=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),b=document.getElementById('bar');if(!b)return;
 function fit(){document.documentElement.style.setProperty('--pcBarH',(q.matches?b.offsetHeight:0)+'px')}
 fit();addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(b);setTimeout(fit,1500)})();</script>
-<script src="tv.js?v=51"></script>
+<script src="tv.js?v=54"></script>
 </body>
 </html>

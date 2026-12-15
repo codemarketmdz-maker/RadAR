@@ -2,7 +2,7 @@
 window.CM_CFG = {
   brand: 'CodeMarket',
   proxy: 'https://radar-api.codemarketmdz.workers.dev',   // PEGÁ ACÁ la URL del Worker NUEVO, ej. https://radar-api.TU-CUENTA.workers.dev
-  visitasUrl: 'https://tiempo-visitas.codemarketmdz.workers.dev',   // URL del Worker de visitas (tiempo-visitas), ej. https://tiempo-visitas.TU-CUENTA.workers.dev
+  visitasUrl: '',   // URL del Worker de visitas (tiempo-visitas), ej. https://tiempo-visitas.TU-CUENTA.workers.dev
   waNumber: '5492615117220',
   mpLinks: { basic: '', pro: '' },
   prices: { basic: '', pro: '' },

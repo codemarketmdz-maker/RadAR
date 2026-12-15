@@ -73,8 +73,8 @@ body.tv #appHead .creator{font-size:.9rem;line-height:1.15;color:#c9def5}
 body.tv #appHead .creator>span:first-child{font-size:1rem;font-weight:600}
 body.tv #appHead .creator>span:first-child b{font-size:1.1rem;font-weight:700}
 body.tv #appHead .creator a{font-size:1.25rem;font-weight:700;color:#fff;margin:.05rem 0}
-body.tv #appHead .creator .bk{font-size:.62rem;opacity:.8;margin-top:.05rem}
-body.tv #appHead .creator .bk b{font-size:.62rem}
+body.tv #appHead .creator .bk{font-size:1.25rem;font-weight:700;color:#fff;opacity:1;margin-top:.05rem}
+body.tv #appHead .creator .bk b{font-size:1.25rem;color:#fff}
 /* clima por hora: de día claro, de noche oscuro */
 .tv-hr{grid-column:1/-1;pointer-events:auto;display:grid;grid-template-columns:repeat(12,1fr);gap:.2rem;background:rgba(10,20,36,.88);border:1px solid #24426c;border-radius:.8rem;padding:.3rem}
 .tv-h{border-radius:.5rem;text-align:center;padding:.2rem 0;min-width:0}
@@ -156,3 +156,27 @@ body.tv #quickLayers{display:none!important}
   body.tv .mx-leg{bottom:8rem}
   body.tv #rdBar{right:.4rem!important;width:calc(100vw - .8rem)!important;max-width:none!important;bottom:6.4rem!important}
 }
+
+/* tarjeta: humedad y presión */
+.tv-d .hp{color:#bfe3ff}
+/* ranking Mendoza */
+#tvRank{position:absolute;right:1rem;top:6.2rem;z-index:1002;width:min(36rem,94vw);max-height:68%;overflow:auto;background:rgba(9,18,31,.96);color:#fff;border:1px solid #35b6ff;border-radius:.9rem;padding:.8rem 1rem;font:.95rem system-ui;pointer-events:auto}
+#tvRank[hidden]{display:none}
+#tvRank>b{font-size:1.15rem}
+#tvRank #tvRankX{position:absolute;right:.6rem;top:.5rem;background:#10223a;border:1px solid #2a4a78;border-radius:.5rem;color:#fff;padding:.2rem .6rem;cursor:pointer}
+#tvRank .rk-h{margin:.7rem 0 .3rem;font-weight:700;color:#35b6ff;text-transform:uppercase;font-size:.8rem;letter-spacing:.04rem}
+#tvRank .rk-g{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#tvRank .rk-g>div{background:#10223a;border-radius:.6rem;padding:.4rem .6rem}
+#tvRank .rk-g small{display:block;color:#9fc0e8;font-size:.75rem}
+#tvRank .rk-g strong{font-size:2rem}
+#tvRank .cal{color:#ff8a4a}#tvRank .fri{color:#5ec3ff}
+#tvRank i.cal,#tvRank i.fri{font-style:normal;font-weight:700}
+#tvRank table{width:100%;border-collapse:collapse}
+#tvRank th,#tvRank td{padding:.2rem .3rem;border-bottom:1px solid #1d3558;text-align:right}
+#tvRank th:first-child,#tvRank td:first-child{text-align:left}
+#tvRank .rk-l{margin:.2rem 0}
+#tvRank .rk-n,#tvRank small{color:#8fb0d8;font-size:.75rem}
+@media (max-width:760px){#tvRank{top:4rem;right:3vw;max-height:60%}}
+
+/* números de las isobaras neutros: solo la A y la B llevan color */
+.tv-iso.ia,.tv-iso.ib{color:#0a1a30!important}

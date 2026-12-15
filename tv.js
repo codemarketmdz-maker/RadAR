@@ -76,11 +76,13 @@
     ['F8', '🧭', 'Rumbo', () => chip('dir'), chipOn('dir')],
     ['F9', '⚠️', 'Alertas SMN', () => avisos(), () => avOn],
     ['F10', '🛰️', 'Radares', () => allRadars(), () => radOn],
+    ['R', '🏆', 'Ranking', () => rankToggle(), () => rkOn],
     ['F', '⛶', 'Pantalla', () => { safe(() => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }); }, () => !!document.fullscreenElement]
   ];
 
   /* ---------- Básica / Pro ---------- Sin plan confirmado se muestra la Básica. */
   const isPro = () => window.CM_TIER === 'pro';
+  let rkOn = false;
   const BASIC_BTNS = ['F1', 'F2', 'F5', 'F8', 'F'];
   const basicDeps = () => ['Mendoza, Capital', 'Todo el país'].concat((window.CM_CFG && window.CM_CFG.basicDeps) || ['Godoy Cruz', 'Guaymallén', 'Las Heras']);
   const okBtn = k => isPro() || BASIC_BTNS.includes(k);
@@ -261,6 +263,67 @@
     if (avOn) { p.textContent = 'Consultando el SMN…'; avisosLoad(); avT = setInterval(avisosLoad, 360000); }
     else window.mxSet('smn', false);
   }
+
+  /* ---------- Ranking: mínima y máxima de Mendoza Capital (convención de las 9 y las 21 h) + comparación del mes ---------- */
+  const TZ = 'America/Argentina/Mendoza', MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const addD = (k, n) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10) + n)).toISOString().slice(0, 10);
+  const fdm = k => k.slice(8, 10) + '/' + k.slice(5, 7);
+  const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',') + '°';
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  function convExt(H, day) {   // mínima: 21 h de ayer a 9 h de hoy · máxima: 9 h a 21 h
+    const lo = addD(day, -1) + 'T21:00', m9 = day + 'T09:00', m21 = day + 'T21:00', mn = [], mx = [];
+    H.time.forEach((t, i) => { const v = H.temperature_2m[i]; if (v == null) return; if (t >= lo && t <= m9) mn.push(v); if (t >= m9 && t <= m21) mx.push(v); });
+    return { min: mn.length ? Math.min.apply(null, mn) : null, max: mx.length ? Math.max.apply(null, mx) : null };
+  }
+  async function climMes(mes, lat, lon) {
+    const key = 'tw_clim2_' + mes + '_' + lat + '_' + lon;
+    try { const c = JSON.parse(localStorage.getItem(key)); if (c && c.n) return c; } catch (e) { }
+    const j = await jget('https://archive-api.open-meteo.com/v1/archive?latitude=' + lat + '&longitude=' + lon + '&start_date=1991-01-01&end_date=2020-12-31&daily=temperature_2m_max,temperature_2m_min&timezone=' + encodeURIComponent(TZ), 30000);
+    const mx = [], mn = []; let rMx = [-99, ''], rMn = [99, ''];
+    j.daily.time.forEach((t, i) => {
+      if (+t.slice(5, 7) !== mes) return; const a = j.daily.temperature_2m_max[i], b = j.daily.temperature_2m_min[i];
+      if (a != null) { mx.push(a); if (a > rMx[0]) rMx = [a, t.slice(0, 4)]; } if (b != null) { mn.push(b); if (b < rMn[0]) rMn = [b, t.slice(0, 4)]; }
+    });
+    const c = { n: mx.length, mx: avg(mx), mn: avg(mn), rMx, rMn };
+    try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) { }
+    return c;
+  }
+  async function rankLoad() {
+    const p = $('tvRank'); if (!p) return; const d = DEPS[0];
+    p.innerHTML = '<b>🏆 Ranking · ' + esc(d[0]) + '</b><button id="tvRankX" aria-label="Cerrar">✕</button><p>Consultando los registros…</p>';
+    $('tvRankX').onclick = () => rankToggle();
+    try {
+      const now = new Date().toLocaleString('sv-SE', { timeZone: TZ }), hoy = now.slice(0, 10), hh = +now.slice(11, 13), mes = +hoy.slice(5, 7);
+      const [j, cl] = await Promise.all([
+        jget('https://api.open-meteo.com/v1/forecast?latitude=' + d[1] + '&longitude=' + d[2] + '&hourly=temperature_2m&past_days=32&forecast_days=1&timezone=' + encodeURIComponent(TZ), 15000),
+        climMes(mes, d[1], d[2]).catch(() => null)]);
+      if (!rkOn) return;
+      const H = j.hourly, dias = [];
+      for (let k = hoy.slice(0, 8) + '01'; k < hoy; k = addD(k, 1)) { const e = convExt(H, k); if (e.min != null && e.max != null) dias.push(Object.assign({ k }, e)); }
+      const t = convExt(H, hoy), mM = avg(dias.map(x => x.max)), mm = avg(dias.map(x => x.min));
+      const dif = (a, b) => a == null || b == null ? '' : ' <i class="' + (a - b >= 0 ? 'cal' : 'fri') + '">' + (a - b >= 0 ? '+' : '−') + f1(Math.abs(a - b)).replace('°', '') + '°</i>';
+      const parcial = hh < 21 ? ' <small>(en curso: hasta las 21 h incluye el pronóstico)</small>' : '';
+      const rk = (arr, key, desc) => arr.slice().sort((a, b) => desc ? b[key] - a[key] : a[key] - b[key]).slice(0, 3).map((x, i) => (i + 1) + '. ' + fdm(x.k) + ' ' + f1(x[key])).join(' · ');
+      const todayPos = dias.length ? (dias.filter(x => x.max > (t.max == null ? 99 : t.max)).length + 1) : null;
+      let h = '<b>🏆 Ranking · ' + esc(d[0]) + '</b><button id="tvRankX" aria-label="Cerrar">✕</button>' +
+        '<div class="rk-h">Hoy ' + fdm(hoy) + '</div><div class="rk-g"><div><small>Mínima (21 h de ayer a 9 h)</small><strong class="fri">' + f1(t.min) + '</strong></div><div><small>Máxima (9 h a 21 h)</small><strong class="cal">' + f1(t.max) + '</strong></div></div>' + parcial +
+        '<div class="rk-h">Comparación de ' + MESES[mes - 1] + '</div><table><tr><th></th><th>Mín</th><th>Máx</th></tr>' +
+        '<tr><td>Este mes (hasta ayer)</td><td>' + f1(mm) + '</td><td>' + f1(mM) + '</td></tr>' +
+        (cl ? '<tr><td>Normal 1991–2020</td><td>' + f1(cl.mn) + '</td><td>' + f1(cl.mx) + '</td></tr><tr><td>Diferencia este mes</td><td>' + (dif(mm, cl.mn) || '–') + '</td><td>' + (dif(mM, cl.mx) || '–') + '</td></tr><tr><td>Hoy vs normal</td><td>' + (dif(t.min, cl.mn) || '–') + '</td><td>' + (dif(t.max, cl.mx) || '–') + '</td></tr>' +
+          '<tr><td>Récord del mes (modelo)</td><td>' + f1(cl.rMn[0]) + ' <small>' + cl.rMn[1] + '</small></td><td>' + f1(cl.rMx[0]) + ' <small>' + cl.rMx[1] + '</small></td></tr>' : '') + '</table>' +
+        (cl ? '' : '<p><small>No pude traer el promedio histórico ahora.</small></p>') +
+        (dias.length ? '<div class="rk-h">Ranking del mes</div><div class="rk-l">🔥 Más cálidos: ' + rk(dias, 'max', true) + '</div><div class="rk-l">❄️ Más fríos: ' + rk(dias, 'min', false) + '</div>' +
+          (todayPos ? '<div class="rk-l">Hoy está N.º ' + todayPos + ' de ' + (dias.length + 1) + ' días por temperatura máxima.</div>' : '') : '') +
+        '<div class="rk-h">Últimos días</div><table><tr><th>Día</th><th>Mín</th><th>Máx</th></tr>' + (function () { const o = []; for (let q = 1; q <= 7; q++) { const k = addD(hoy, -q), e = convExt(H, k); o.push('<tr><td>' + fdm(k) + '</td><td>' + f1(e.min) + '</td><td>' + f1(e.max) + '</td></tr>'); } return o.join(''); })() + '</table>' +
+        '<p class="rk-n">Valores horarios de modelo (Open-Meteo) para el punto de la ciudad, con la convención del SMN: mínima a las 9 h, máxima a las 21 h. Son estimaciones; las mínimas y máximas de la estación pueden variar unos grados. Normal y récord: reanálisis ERA5 1991–2020, no son registros oficiales.</p>';
+      p.innerHTML = h; $('tvRankX').onclick = () => rankToggle();
+    } catch (e) { if (rkOn) { p.innerHTML = '<b>🏆 Ranking</b><button id="tvRankX">✕</button><p>No pude traer los datos ahora. Probá de nuevo en un minuto.</p>'; $('tvRankX').onclick = () => rankToggle(); } }
+  }
+  function rankToggle() {
+    rkOn = !rkOn; let p = $('tvRank');
+    if (!p) { p = document.createElement('div'); p.id = 'tvRank'; ($('mapWrap') || document.body).appendChild(p); }
+    p.hidden = !rkOn; if (rkOn) rankLoad(); setTimeout(syncOn, 50);
+  }
   /* contorno de Argentina bien marcado (Natural Earth, incluye Malvinas) */
   function borde() {
     fetch('data/argentina.json').then(r => r.json()).then(j => {
@@ -307,8 +370,8 @@
           for (let k = 0; k + 1 < cut.length; k += 2) seg.push([cut[k], cut[k + 1]]);
         }
         if (!seg.length) continue;
-        const ISO_C = h >= 1013 ? '#2f7bff' : '#ff3b3b';   // alta presión (A): azul · baja (B): rojo
-        L.polyline(seg, { renderer: rend, color: ISO_C, weight: 1.6, opacity: .95, interactive: false }).addTo(isoG);
+        const ISO_C = '#fff';   // líneas blancas; solo las letras A (azul) y B (rojo) llevan color
+        L.polyline(seg, { renderer: rend, color: ISO_C, weight: 1.4, opacity: .9, interactive: false }).addTo(isoG);
         const placed = [];
         seg.forEach(s2 => { const m = s2[0]; if (placed.length < 3 && placed.every(q => Math.hypot(q[0] - m[0], q[1] - m[1]) > 25) && Math.abs(m[0] + 35) < 22) { placed.push(m); tag(m, 'tv-iso ' + (h >= 1013 ? 'ia' : 'ib'), h); } });
       }
@@ -461,11 +524,13 @@
     } else w = dayCond(j, t);
     const lbl = hoy ? 'Hoy · ' + DOW[dt.getDay()].toLowerCase() + ' ' + dt.getDate() : DOW[dt.getDay()] + ' ' + dt.getDate();
     const wind = R(dd.wind_speed_10m_max[i]), gust = R(dd.wind_gusts_10m_max[i]), pp = dd.precipitation_probability_max[i], mm = dd.precipitation_sum[i];
+    const hum = hoy && nowC && nowC.relative_humidity_2m != null ? nowC.relative_humidity_2m : (dd.relative_humidity_2m_mean || [])[i], pres = hoy && nowC && nowC.pressure_msl != null ? nowC.pressure_msl : (dd.pressure_msl_mean || [])[i];
     const strong = (dd.wind_gusts_10m_max[i] || 0) >= 55 ? ' · viento fuerte' : '';
     const nowWind = hoy && nowC && nowC.wind_speed_10m != null ? '<span id="tvWd">' + dirTxt(nowC.wind_direction_10m) + R(nowC.wind_speed_10m) + ' km/h (ráf. ' + R(nowC.wind_gusts_10m) + ')</span>' : wind + (hoy ? ' (ráf. ' + gust + ')' : '') + ' km/h';
     return '<div class="tv-d' + (hoy ? ' hoy' : '') + '" role="button" tabindex="0" data-d="' + i + '"><div class="q">' + esc(lbl) + (hoy && nowC ? ' · ahora <span id="tvNowT">' + R(nowC.temperature_2m) + '°</span>' : '') + '</div>' +
       '<div class="r"><span class="ic"' + (hoy ? ' id="tvIc"' : '') + '>' + w[0] + '</span><span class="tm"><small>' + R(dd.temperature_2m_min[i]) + '° /</small> ' + R(dd.temperature_2m_max[i]) + '°</span></div>' +
       '<div class="ds"><b' + (hoy ? ' id="tvCond"' : '') + '>' + esc(w[1]) + '</b>' + esc(strong) + '</div>' + (hoy ? '<div class="src" id="tvSrc">según el modelo</div>' : '') +
+      '<div class="ds hp">💦 ' + (hum == null ? '–' : R(hum) + '%') + ' · 🧭 ' + (pres == null ? '–' : R(pres) + ' hPa') + '</div>' +
       '<div class="ds">💧' + (pp == null ? '–' : pp + '%') + (mm >= 1 ? ' ' + R(mm) + 'mm' : '') + ' 💨' + nowWind + '</div>' +
       (hoy ? '<div id="tvRay" class="ds"></div><div id="tvAl"></div>' : '') + '<div class="vh">🕒 Ver por horas</div></div>';
   }
@@ -493,7 +558,7 @@
     fcEl.innerHTML = '<div class="tv-msg">Cargando el pronóstico de ' + esc(d[0]) + '…</div>';
     try {
       const j = await jget('https://api.open-meteo.com/v1/forecast?latitude=' + d[1] + '&longitude=' + d[2] +
-        '&current=temperature_2m,weather_code,precipitation,cloud_cover,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,cloud_cover,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max' +
+        '&current=temperature_2m,weather_code,precipitation,cloud_cover,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,pressure_msl&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,cloud_cover,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,relative_humidity_2m_mean,pressure_msl_mean' +
         '&timezone=America%2FArgentina%2FMendoza&forecast_days=4&wind_speed_unit=kmh', 10000);
       if (!j || !j.daily || !j.daily.time) throw new Error('sin datos');
       cache[idx] = { at: Date.now(), j }; if (my === token) paint(j, my);
@@ -579,6 +644,7 @@
   const typing = t => t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || (t && t.isContentEditable);
   const modalOpen = () => !!document.querySelector('.mx-sheet.show, .modal-bg.active');
   function closeTop() {
+    if (rkOn) { rankToggle(); return true; }
     if (listOpen()) { toggleList(false); return true; }
     const sh = document.querySelector('.mx-sheet.show');
     if (sh && window.__mx && window.__mx.sheet) { window.__mx.sheet.close(); return true; }
@@ -615,6 +681,7 @@
     if (k === 'v' || k === 'V') { if (!modalOpen()) { const b = $('visible'); if (b) { e.preventDefault(); b.click(); setTimeout(syncOn, 120); } } return; }
     if (k === 'i' || k === 'I') { if (!modalOpen()) { const b = $('clouds'); if (b) { e.preventDefault(); b.click(); setTimeout(syncOn, 120); } } return; }
     if (/^c$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); const c = $('tvCapasBtn'); if (c) c.click(); } return; }
+    if (/^r$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run('R'); } return; }
     if (/^f$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run(k.toUpperCase()); } return; }
     if (k === '[' || k === ']') { if (!modalOpen()) { e.preventDefault(); cloudStep(k === '[' ? -10 : 10); } return; }
     if (k === 'g' || k === 'G') { if (!modalOpen() && isPro()) { e.preventDefault(); geoSet(!geoOn); cloudApply(); setTimeout(syncOn, 120); } return; }
