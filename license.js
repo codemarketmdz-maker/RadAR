@@ -49,6 +49,18 @@
       box.appendChild(d);
     });
   }
+  /* contador de visitas (1 por dispositivo por día) */
+  function visitas() {
+    const el = $('licVisitas'); if (!el) return;
+    const hoy = new Date().toISOString().slice(0, 10); let ya = false;
+    try { ya = localStorage.getItem('tw_visita') === hoy; } catch (e) { }
+    fetch('https://api.counterapi.dev/v1/tiempo-web-codemarket/visitas/' + (ya ? '' : 'up'))
+      .then(r => r.json()).then(d => {
+        if (typeof d.count !== 'number') throw 0;
+        try { localStorage.setItem('tw_visita', hoy); localStorage.setItem('tw_visitas_n', String(d.count)); } catch (e) { }
+        el.textContent = '👁 Visitas: ' + d.count.toLocaleString('es-AR');
+      }).catch(() => { let n = null; try { n = localStorage.getItem('tw_visitas_n'); } catch (e) { } el.textContent = '👁 Visitas: ' + (n ? (+n).toLocaleString('es-AR') : 'sin datos'); });
+  }
   const sync = () => C.proxy ? g.radarStatus().catch(() => { }).then(paint) : paint();
   g.openLicense = () => { plans(); paint(); $('licModal').classList.add('active'); };
   g.addEventListener('load', () => {
@@ -63,6 +75,6 @@
         if (s.state === 'licensed') { $('licKey').value = ''; paint(); setTimeout(() => $('licModal').classList.remove('active'), 1200); }
       } catch (e) { m.textContent = 'No pude conectar con el servidor.'; }
     };
-    plans(); paint(); sync(); setInterval(sync, 3 * 3600e3); setInterval(paint, 60000);
+    plans(); paint(); visitas(); sync(); setInterval(sync, 3 * 3600e3); setInterval(paint, 60000);
   });
 })(window);

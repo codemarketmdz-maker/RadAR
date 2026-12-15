@@ -414,6 +414,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
   <div class="modal-box">
     <h2>🔑 Licencia TIEMPO web <button class="close-btn" id="licClose">✕</button></h2>
     <p class="msg" id="licStatus"></p>
+    <p class="msg" id="licVisitas" style="font-weight:700"></p>
     <div id="licPlans"></div>
     <a class="btn" id="licDocs" href="docs.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin:8px 0">📄 Documentación de la API</a>
     <div class="sec">
@@ -488,7 +489,8 @@ const cur=()=>curLoc();
 /* ---------- Mapa ---------- */
 const overlay=L.layerGroup();
 const fgroup=L.layerGroup();
-const map=L.map('map',{zoomControl:false}).setView([pos.lat,pos.lon],10);
+const map=L.map('map',{zoomControl:false,attributionControl:false}).setView([pos.lat,pos.lon],10);
+{const ac=L.control.attribution({prefix:'<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>'});ac.addAttribution=function(){return this};ac.addTo(map);ac._attributions={};ac._update()}
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
 overlay.addTo(map);fgroup.addTo(map);
 const me=L.circleMarker([pos.lat,pos.lon],{radius:9,color:'#fff',weight:3,fillColor:'#1976d2',fillOpacity:1}).addTo(map);

@@ -126,3 +126,11 @@ body.tv .leaflet-container{background:#0a1626}
 .tv-btn[hidden],.tv-list button[hidden]{display:none}
 .tv-fc.basic{width:auto;grid-template-columns:18rem}
 .tv-fc.basic .tv-hr{width:42rem}
+
+/* isobaras: A azul · B rojo, letras algo más grandes */
+.tv-iso{font:700 12px system-ui!important;line-height:18px!important}
+.tv-iso.ia{color:#0b3fbf!important}.tv-iso.ib{color:#c4161c!important}
+.tv-ab{font:700 15px system-ui!important}.tv-ab b{font-size:25px!important}
+.tv-ab.ia{color:#1d6bff!important;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 4px #fff!important}
+.tv-ab.ib{color:#ff2a2a!important;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 4px #fff!important}
+.leaflet-control-attribution{font-size:9px!important;padding:0 5px!important;opacity:.7}

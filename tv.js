@@ -294,7 +294,7 @@
           G[y].push(cub(col[0], col[1], col[2], col[3], ty));
         }
       }
-      const rend = L.svg({ pane: pane('tvIso', 420) }), tag = (ll, cls, html) => L.marker(ll, { interactive: false, icon: L.divIcon({ className: cls, html, iconSize: [40, cls === 'tv-iso' ? 16 : 36] }) }).addTo(isoG);
+      const rend = L.svg({ pane: pane('tvIso', 420) }), tag = (ll, cls, html) => L.marker(ll, { interactive: false, icon: L.divIcon({ className: cls, html, iconSize: [40, cls.indexOf('tv-iso') === 0 ? 18 : 40] }) }).addTo(isoG);
       const flat = G.flat();
       for (let h = Math.ceil(Math.min(...flat) / 2) * 2; h <= Math.max(...flat); h += 2) {
         const seg = [];
@@ -307,9 +307,10 @@
           for (let k = 0; k + 1 < cut.length; k += 2) seg.push([cut[k], cut[k + 1]]);
         }
         if (!seg.length) continue;
-        L.polyline(seg, { renderer: rend, color: '#fff', weight: 1.2, opacity: .8, interactive: false }).addTo(isoG);
+        const ISO_C = h >= 1013 ? '#2f7bff' : '#ff3b3b';   // alta presión (A): azul · baja (B): rojo
+        L.polyline(seg, { renderer: rend, color: ISO_C, weight: 1.6, opacity: .95, interactive: false }).addTo(isoG);
         const placed = [];
-        seg.forEach(s2 => { const m = s2[0]; if (placed.length < 3 && placed.every(q => Math.hypot(q[0] - m[0], q[1] - m[1]) > 25) && Math.abs(m[0] + 35) < 22) { placed.push(m); tag(m, 'tv-iso', h); } });
+        seg.forEach(s2 => { const m = s2[0]; if (placed.length < 3 && placed.every(q => Math.hypot(q[0] - m[0], q[1] - m[1]) > 25) && Math.abs(m[0] + 35) < 22) { placed.push(m); tag(m, 'tv-iso ' + (h >= 1013 ? 'ia' : 'ib'), h); } });
       }
       /* centros: A = alta, B = baja */
       const R6 = 8;
@@ -319,7 +320,7 @@
           const n = G[y + a] && G[y + a][x + b]; if (n == null || (!a && !b)) continue;
           if (n >= c) hi = false; if (n <= c) lw = false;
         }
-        if (hi || lw) tag([LA + y, LO + x], 'tv-ab', '<b>' + (hi ? 'A' : 'B') + '</b>' + Math.round(c));
+        if (hi || lw) tag([LA + y, LO + x], 'tv-ab ' + (hi ? 'ia' : 'ib'), '<b>' + (hi ? 'A' : 'B') + '</b>' + Math.round(c));
       }
       note('Isobaras en hPa (modelo Open-Meteo)');
     } catch (e) { note('No pude traer la presión.'); }
