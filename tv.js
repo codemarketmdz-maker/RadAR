@@ -619,9 +619,9 @@
   }, true);
 
   function brand() {
-    safe(() => { const bn = document.querySelector('#appHead .bn'); if (bn) bn.innerHTML = 'Rad<b>AR</b>'; });
-    safe(() => { const i = document.querySelector('#appHead .hIcon'); if (i) i.src = 'radar-icon.svg'; });
-    safe(() => { document.title = 'RadAR'; document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => { l.href = 'radar-icon.svg'; l.removeAttribute('sizes'); l.type = 'image/svg+xml'; }); });
+    safe(() => { const bn = document.querySelector('#appHead .bn'); if (bn) bn.innerHTML = 'TIEMPO <b>web</b>'; });
+    safe(() => { const i = document.querySelector('#appHead .hIcon'); if (i) i.src = 'tiempo-icon.png'; });
+    safe(() => { document.title = 'TIEMPO web'; document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(l => { l.href = 'tiempo-icon.png'; l.removeAttribute('sizes'); l.type = 'image/png'; }); });
   }
   /* Los círculos de "tormenta" del modelo (amarillo, rojo y violeta) son estimaciones en puntos de referencia, no nubes reales:
      en la TV no se dibujan. Lo que se ve en el mapa es lo observado: radar SMN, rayos, satélite y estaciones. */
@@ -650,7 +650,7 @@
     safe(() => { const w = $('mapWrap'); if (w && window.ResizeObserver) new ResizeObserver(fix).observe(w); });
     setInterval(syncOn, 800);
     setTimeout(() => { if (chipOn('stn')()) chip('stn'); relief(); cloudApply(); }, 1800);
-    const sp = $('splash'); if (sp) sp.remove();
+    if (window.hideSplash) window.hideSplash(); else { const sp = $('splash'); if (sp) sp.remove(); }
   }
   if (document.readyState === 'complete') setTimeout(init, 300); else window.addEventListener('load', () => setTimeout(init, 300));
 })();

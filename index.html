@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>RadAR · Tiempo y alertas de Argentina</title>
+<title>TIEMPO web · Tiempo y alertas de Argentina</title>
 <meta name="theme-color" content="#12171d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TiempoMDZ">
+<meta name="apple-mobile-web-app-title" content="TIEMPO web">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="radar-icon.svg">
-<link rel="apple-touch-icon" href="radar-icon.svg">
+<link rel="icon" type="image/png" href="tiempo-icon.png">
+<link rel="apple-touch-icon" href="tiempo-icon.png">
 <link rel="stylesheet" href="leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'">
 <style>
 :root{--ink:#e8ebef;--paper:#12171d;--line:#2b3440;--bg:#171d25;--l1:#d98a00;--l2:#ef6c00;--l3:#c62828}
@@ -137,6 +137,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 @font-face{font-family:"TMDZ";src:url("fonts/brand.woff") format("woff");font-weight:800;font-display:swap}
 #appHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;min-height:0;background:linear-gradient(110deg,#031326,#092c50);border-bottom:1px solid #087cc5;z-index:1600;flex-shrink:0}
 #appHead .hl{display:flex;align-items:center;gap:8px;min-width:0}
+#appHead .hLogo{display:block;height:34px;width:auto;max-width:42vw;object-fit:contain;background:#fff;border-radius:9px;padding:2px 8px;flex:none}
 #appHead .hIcon{width:28px;height:28px;border-radius:8px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 #appHead .brand{font-size:20px;line-height:1}
 #appHead .bn{font-family:"TMDZ","Inter","Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.03em;color:#fff}
@@ -219,10 +220,10 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 <link rel="stylesheet" href="tv.css?v=51">
 </head>
 <body class="tv">
-<div id="splash" style="position:fixed;inset:0;z-index:9999;background:#061426;color:#fff;display:grid;place-items:center;font:800 48px system-ui">RadAR</div>
-<script>setTimeout(function(){var e=document.getElementById("splash");if(e)e.remove()},8000)</script>
+<div id="splash" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;transition:opacity .5s;font-family:system-ui,'Segoe UI',sans-serif;color:#0b3b78"><img src="tiempo-logo.png" alt="TIEMPO web" style="width:min(86vw,560px);height:auto"><div style="font-size:18px;font-weight:600;margin-top:8px">Creada por <b>CodeMarket</b></div><div style="font-size:15px;color:#4a6a8f">Asesorado por <b>Fernando Jara</b> ®</div></div>
+<script>(function(){var t0=Date.now(),done=false;function hide(){if(done)return;done=true;var e=document.getElementById("splash");if(!e)return;e.style.opacity="0";setTimeout(function(){if(e.parentNode)e.remove()},500)}function go(){setTimeout(hide,Math.max(0,1800-(Date.now()-t0)))}window.hideSplash=go;if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(hide,5000)})()</script>
 
-<header id="appHead"><div class="hl"><img class="hIcon" src="radar-icon.svg" alt="" width="28" height="28"><span class="brand"><span class="bn">Rad<b>AR</b></span> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
+<header id="appHead"><div class="hl"><span class="brand"><img class="hLogo" src="tiempo-logo.png" alt="TIEMPO web"> <button id="licTag" class="lic-tag" type="button" style="display:none" aria-label="Ver mi licencia"></button></span></div><div class="creator"><span>Creado por <b>CodeMarket</b></span><a href="https://wa.me/5492615117220" target="_blank" rel="noopener" aria-label="WhatsApp de CodeMarket 2615117220">🟢 2615117220 ↗</a><span class="bk">Asesorado por <b>FERNANDO JARA</b>®</span></div></header>
 <div id="mapSearch"><input id="placeSearch" placeholder="Buscar localidad o provincia (ej. Rafaela, Santa Fe)" autocomplete="off"><button id="placeGo">Buscar</button></div>
 
 <div id="stat">Consultando…</div>
@@ -411,7 +412,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 <!-- Licencia -->
 <div id="licModal" class="modal-bg">
   <div class="modal-box">
-    <h2>🔑 Licencia RadAR <button class="close-btn" id="licClose">✕</button></h2>
+    <h2>🔑 Licencia TIEMPO web <button class="close-btn" id="licClose">✕</button></h2>
     <p class="msg" id="licStatus"></p>
     <div id="licPlans"></div>
     <a class="btn" id="licDocs" href="docs.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin:8px 0">📄 Documentación de la API</a>
@@ -543,10 +544,48 @@ irL.on('tileerror',()=>{irErr++;if(irErr===6)$('rt').textContent='IR: sin datos'
 irL.on('tileload',()=>{if(irErr>0&&irErr<6)irErr=0});
 irL.addTo(map);$('legend').style.display='block';
 function refreshIR(){irErr=0;irL.options.b=bucket();irL.redraw()}
-$('clouds').onclick=()=>{
-  irOn=!irOn;$('clouds').classList.toggle('on',irOn);
-  if(irOn){irL.addTo(map);$('legend').style.display='block';refreshIR()}else{map.removeLayer(irL);$('legend').style.display=visibleOn?'block':'none'}
-};
+/* IR con el mismo botón en 3 estados: apagado → última imagen → animación de las últimas 12 (≈2 h, una cada 10 min). */
+let irMode=1;   // 0 apagado · 1 última imagen · 2 animación (irOn vale true en 1 y 2)
+const IRT_URL='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band13_Clean_Infrared/default/{t}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png';
+let irFr=[],irTimer=null,irBuilding=0;
+const irIso=t=>new Date(t).toISOString().replace(/\.\d+Z$/,'Z');
+const irHora=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+function irProbe(t){   // ¿existe la imagen de ese horario? se prueba un mosaico sobre Argentina
+  return new Promise(res=>{let d=false;const f=v=>{if(!d){d=true;res(v)}},im=new Image();im.onload=()=>f(true);im.onerror=()=>f(false);setTimeout(()=>f(false),9000);
+    im.src=IRT_URL.replace('{t}',irIso(t)).replace('{z}',6).replace('{y}',38).replace('{x}',20)});
+}
+function irStopTimer(){if(irTimer){clearTimeout(irTimer);irTimer=null}}
+function irClearFrames(){irStopTimer();irFr.forEach(f=>map.removeLayer(f.l));irFr=[]}
+function irShow(k){
+  const op=irL.options.opacity;irFr.forEach((f,i)=>f.l.setOpacity(i===k?op:0));
+  $('rt').textContent='IR '+irHora(irFr[k].t)+' · '+(k+1)+'/'+irFr.length+(k===irFr.length-1?' · última':'');
+}
+function irPlay(){irStopTimer();let k=0;const tick=()=>{if(irMode!==2||!irFr.length)return;irShow(k);const last=k===irFr.length-1;k=(k+1)%irFr.length;irTimer=setTimeout(tick,last?1600:650)};tick()}
+async function irBuildAnim(){
+  const my=++irBuilding,step=600000;$('rt').textContent='IR: buscando imágenes…';
+  const base=Math.floor((Date.now()-12*60000)/step)*step;let found=null;
+  for(let k=0;k<7&&found===null;k++){if(await irProbe(base-k*step))found=base-k*step;if(my!==irBuilding)return}
+  if(found===null){$('rt').textContent='IR: sin imágenes';return}
+  const times=Array.from({length:12},(_,i)=>found-(11-i)*step),ok=await Promise.all(times.map(irProbe));
+  if(my!==irBuilding||irMode!==2)return;
+  const ts=times.filter((_,i)=>ok[i]);if(ts.length<2){$('rt').textContent='IR: pocas imágenes para animar';return}
+  irClearFrames();let loaded=0,started=false;
+  const go=()=>{if(started||my!==irBuilding||irMode!==2)return;started=true;irPlay()};
+  irFr=ts.map(t=>{const l=L.tileLayer(IRT_URL.replace('{t}',irIso(t)),{opacity:0,maxNativeZoom:6,maxZoom:18,zIndex:3,attribution:'NASA GIBS / GOES'});
+    l.once('load',()=>{loaded++;if(!started)$('rt').textContent='IR: cargando imágenes '+loaded+'/'+ts.length;if(loaded>=ts.length)go()});l.addTo(map);return{t,l}});
+  setTimeout(go,7000);   // si alguna imagen tarda, se empieza igual
+}
+function irSet(m){
+  irMode=m;irBuilding++;irOn=m>0;
+  const b=$('clouds');b.classList.toggle('on',irOn);b.textContent=m===2?'▶ IR animado':'☁ IR GOES';
+  const chip=document.querySelector('.mx-chip[data-k="ir"] .tx');if(chip)chip.textContent=m===2?'Nubes ▶':'Nubes';
+  irClearFrames();if(/^IR/.test($('rt').textContent))$('rt').textContent='';
+  if(m===0){map.removeLayer(irL);$('legend').style.display=visibleOn?'block':'none'}
+  else{$('legend').style.display='block';if(m===1){irL.addTo(map);refreshIR()}else{map.removeLayer(irL);irBuildAnim()}}
+}
+function irCycle(){irSet((irMode+1)%3)}
+function irSetOn(v){if(v&&!irOn)irSet(1);else if(!v&&irOn)irSet(0)}
+$('clouds').onclick=irCycle;
 
 /* GOES visible Band 2 (solo luz diurna): se puede superponer con IR para comparar. */
 const VIS_URL='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Band2_Red_Visible_1km/default/default/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png?t={b}';
@@ -1408,7 +1447,7 @@ if(window.AndroidBridge){
 syncSoundBtn();permState();paintLiveButton();
 if(live)startWatch();else analyze(true);
 setInterval(()=>analyze(),10*60*1000);
-setInterval(()=>{if(irOn)refreshIR();if(visibleOn){visL.options.b=bucket();visL.redraw()}if(radarOn&&!radarTimer)loadRadar()},10*60*1000);
+setInterval(()=>{if(irOn){if(irMode===2)irBuildAnim();else refreshIR()}if(visibleOn){visL.options.b=bucket();visL.redraw()}if(radarOn&&!radarTimer)loadRadar()},10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)analyze()});
 window.addEventListener('online',()=>analyze(true));
 window.addEventListener('offline',()=>setStat('Sin conexión · reintentando cada 2 min',true));

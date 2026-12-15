@@ -30,7 +30,7 @@
       d.innerHTML = '<div class="lpt"><b></b><small></small></div><div class="lpb"><button class="btn">💬 Pedir</button></div>';
       d.querySelector('b').textContent = NAMES[t] + ((C.prices || {})[t] ? ' · ' + C.prices[t] : '');
       d.querySelector('small').textContent = t === 'pro' ? 'Todo: los 18 departamentos, todas las capas, lluvia, rayos, temperatura, isobaras, alertas SMN, radares y pronóstico de 4 días' : 'Todo el país y 4 departamentos · mapa físico · visible, infrarrojo, viento y rumbo · clima de hoy, también por horas';
-      d.querySelector('button').onclick = () => g.open((C.mpLinks || {})[t] || 'https://wa.me/' + C.waNumber + '?text=' + encodeURIComponent('Hola, quiero la licencia ' + NAMES[t] + ' de RadAR'), '_blank');
+      d.querySelector('button').onclick = () => g.open((C.mpLinks || {})[t] || 'https://wa.me/' + C.waNumber + '?text=' + encodeURIComponent('Hola, quiero la licencia ' + NAMES[t] + ' de TIEMPO web'), '_blank');
       box.appendChild(d);
     });
   }

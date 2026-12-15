@@ -424,7 +424,7 @@
   function setLayer(k, v) {
     buzz();
     if (v) bump(k);
-    if (k === 'ir') setExisting('ir', 'clouds', v);
+    if (k === 'ir') { if (typeof irSetOn === 'function') { if (st.ir() !== v) irSetOn(v); } else setExisting('ir', 'clouds', v); }
     else if (k === 'vis') setExisting('vis', 'visible', v);
     else if (k === 'anim') { if (v && !st.rain()) { click('rplay'); } else if (v !== st.anim()) click('rplay'); }
     else if (k === 'esc') click('esc');
@@ -450,6 +450,7 @@
       else if (k === 'act:quakes') openOfficial('quakes');
       else if (k === 'act:fc') click('fcBtn');
       else if (k === 'stn') { click('stn'); setTimeout(syncUI, 80); }
+      else if (k === 'ir' && typeof irCycle === 'function') { irCycle(); setTimeout(syncUI, 80); }
       else setLayer(k, !isOn(k));
     };
     dock.appendChild(b);
@@ -477,7 +478,7 @@
   function refreshHUD() {
     const c = (typeof lastC !== 'undefined' && lastC) || (typeof last !== 'undefined' && last && last[0] && last[0].c);
     let name = ''; try { name = cur().name; } catch (e) { }
-    if (!c) { hud.innerHTML = '<div class="r1"><b>RadAR</b></div><div class="r2"><span class="wx">Buscando datos del tiempo…</span></div>'; return; }
+    if (!c) { hud.innerHTML = '<div class="r1"><b>TIEMPO</b></div><div class="r2"><span class="wx">Buscando datos del tiempo…</span></div>'; return; }
     const w = wxText(c.weather_code, c.is_day == null ? undefined : Number(c.is_day) === 1), sp = Math.round(c.wind_speed_10m || 0), wc = windClass(sp), dir = c.wind_direction_10m;
     const nAl = (typeof curEvents !== 'undefined' && curEvents) ? curEvents.length : 0;
     const rain = Number(c.precipitation || 0);
@@ -557,7 +558,7 @@
   let op = LSg('mx_op', 0.65);
   function applyOpacity() {
     safe('op', () => {
-      if (typeof irL !== 'undefined') irL.setOpacity(op);
+      if (typeof irL !== 'undefined') irL.setOpacity(op); if (typeof irFr !== 'undefined' && irMode === 2 && irFr.length) irFr.forEach(f => { if (f.l.options.opacity > 0) f.l.setOpacity(op); });
       if (typeof visL !== 'undefined') visL.setOpacity(Math.min(1, op * .75));
       if (typeof radarLayer !== 'undefined' && radarLayer) radarLayer.setOpacity(Math.min(1, op + .05));
     });
