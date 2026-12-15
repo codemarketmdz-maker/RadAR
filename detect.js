@@ -1005,6 +1005,14 @@
     }));
   };
   // Avisos SMN con su geometría (polígonos/círculos) para dibujarlos en el mapa y listarlos.
+  /* Nivel SMN: 1 amarillo, 2 naranja, 3 rojo. Manda el color que diga el título; si no dice, la severidad CAP
+     (Moderate = amarillo, Severe = naranja, Extreme = rojo). */
+  g.smnLevel = function (a) {
+    const m = /(?:aviso|alerta|nivel)\s+(?:de\s+)?(?:nivel\s+)?(amarill|naranja|roj)/i.exec(String((a && (a.headline || a.title)) || ''));
+    if (m) return /^a/i.test(m[1]) ? 1 : /^n/i.test(m[1]) ? 2 : 3;
+    const s = String((a && a.severity) || '').toLowerCase();
+    return s === 'extreme' ? 3 : s === 'severe' ? 2 : 1;
+  };
   g.fetchOfficialAlertGeometry = async function () {
     const items = await loadCapItems();
     return items.map(a => {
@@ -1037,8 +1045,7 @@
         else if (/tormenta|lluvia intensa/.test(label)) type = 'stormStrong';
         else if (/viento/.test(label)) type = 'wind';
         if (!type) return;
-        const sev = (a.severity || '').toLowerCase();
-        const level = /extreme|severe/.test(sev) ? 3 : /moderate/.test(sev) ? 2 : 1;
+        const level = g.smnLevel(a);
         out.push({ type, level, title: a.headline || g.TYPES[type].label, place: loc.name,
           key: 'smn:' + a.url, detail: 'Aviso oficial del SMN para el área: ' + (a.area || 'área indicada en el aviso') + '. ' + (a.desc || '') + ' Fuente: SMN.', source: a.url });
       });

@@ -411,9 +411,10 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 <!-- Licencia -->
 <div id="licModal" class="modal-bg">
   <div class="modal-box">
-    <h2>🔑 Licencia TiempoMDZ <button class="close-btn" id="licClose">✕</button></h2>
+    <h2>🔑 Licencia RadAR <button class="close-btn" id="licClose">✕</button></h2>
     <p class="msg" id="licStatus"></p>
     <div id="licPlans"></div>
+    <a class="btn" id="licDocs" href="docs.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin:8px 0">📄 Documentación de la API</a>
     <div class="sec">
       <h3>Pegá tu clave de API</h3>
       <textarea id="licKey" placeholder="radar_…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
@@ -445,7 +446,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 <script src="leaflet/leaflet.js"></script><script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>')</script>
 <script src="config.js?v=51"></script>
 <script src="proxy.js?v=50"></script>
-<script src="detect.js?v=33"></script>
+<script src="detect.js?v=34"></script>
 <script src="observed.js?v=4"></script>
 <script src="smn.js?v=1"></script>
 <script src="forecast.js?v=30"></script>
@@ -1416,7 +1417,7 @@ if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 </script>
 <script src="license.js?v=51"></script>
 <script>Forecast.init()</script>
-<script src="ui2.js?v=23"></script>
+<script src="ui2.js?v=24"></script>
 <script src="hours.js?v=3"></script>
 <script src="radar.js?v=19"></script>
 <script src="stations.js?v=4"></script>

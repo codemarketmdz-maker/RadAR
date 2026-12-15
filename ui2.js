@@ -58,7 +58,7 @@
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SEV = { 1: ['Amarillo', '#ffd600'], 2: ['Naranja', '#ff9100'], 3: ['Rojo', '#ff1744'] };
-  function sevLevel(a) { const s = String(a.severity || '').toLowerCase(); return /extreme|severe/.test(s) ? 3 : /moderate/.test(s) ? 2 : 1; }
+  function sevLevel(a) { return root.smnLevel(a); }
   function alertType(a) {
     const t = (a.event + ' ' + a.title + ' ' + a.desc).toLowerCase();
     if (/zonda/.test(t)) return 'zonda';
