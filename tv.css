@@ -134,3 +134,25 @@ body.tv .leaflet-container{background:#0a1626}
 .tv-ab.ia{color:#1d6bff!important;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 4px #fff!important}
 .tv-ab.ib{color:#ff2a2a!important;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 4px #fff!important}
 .leaflet-control-attribution{font-size:9px!important;padding:0 5px!important;opacity:.7}
+
+/* ---------- celular: la página es pensada para PC, pero en el teléfono se acomoda ---------- */
+body.tv #quickLayers{display:none!important}
+@media (max-width:760px){
+  html.tv{font-size:12px}
+  body.tv #appHead .brand{font-size:1.2rem}
+  #tv .tv-top{flex-direction:column;gap:.4rem;left:.5rem;right:.5rem}
+  .tv-dept{width:100%;box-sizing:border-box}
+  .tv-fc{width:100%;max-width:100%;box-sizing:border-box;grid-template-columns:repeat(4,11rem);overflow-x:auto;max-height:42vh;overflow-y:auto;padding-bottom:.2rem;-webkit-overflow-scrolling:touch}
+  .tv-fc.basic{width:100%;grid-template-columns:1fr}
+  .tv-fc.basic .tv-hr{width:auto}
+  .tv-msg{grid-column:1/-1;position:sticky;left:0;max-width:calc(100vw - 1.4rem);box-sizing:border-box}
+  .tv-hr{grid-template-columns:repeat(12,3.2rem);overflow-x:auto}
+  .tv-ft{display:none}
+  .tv-bar{left:.4rem;right:.4rem;bottom:.4rem;display:flex;overflow-x:auto;gap:.3rem;-webkit-overflow-scrolling:touch}
+  .tv-btn{flex:none;width:4.8rem;height:4.8rem}
+  #tvBase{top:auto;bottom:7rem;right:.5rem;width:9rem}
+  body.tv .mx-fabs{top:auto;bottom:12rem}
+  #tvAvisos{right:.5rem;left:.5rem;width:auto}
+  body.tv .mx-leg{bottom:8rem}
+  body.tv #rdBar{right:.4rem!important;width:calc(100vw - .8rem)!important;max-width:none!important;bottom:6.4rem!important}
+}

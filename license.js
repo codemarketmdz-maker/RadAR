@@ -49,17 +49,19 @@
       box.appendChild(d);
     });
   }
-  /* contador de visitas (1 por dispositivo por día) */
+  /* contador de visitas en tu Worker de Cloudflare (1 por dispositivo por día) */
   function visitas() {
     const el = $('licVisitas'); if (!el) return;
-    const hoy = new Date().toISOString().slice(0, 10); let ya = false;
-    try { ya = localStorage.getItem('tw_visita') === hoy; } catch (e) { }
-    fetch('https://api.counterapi.dev/v1/tiempo-web-codemarket/visitas/' + (ya ? '' : 'up'))
+    const hoy = new Date().toISOString().slice(0, 10); let ya = false, n = null;
+    try { ya = localStorage.getItem('tw_visita') === hoy; n = localStorage.getItem('tw_visitas_n'); } catch (e) { }
+    const base = C.visitasUrl;
+    if (!base) { el.textContent = '👁 Visitas: contador sin configurar'; return; }
+    fetch(base.replace(/\/$/, '') + '/visitas' + (ya ? '' : '?inc=1'))
       .then(r => r.json()).then(d => {
         if (typeof d.count !== 'number') throw 0;
         try { localStorage.setItem('tw_visita', hoy); localStorage.setItem('tw_visitas_n', String(d.count)); } catch (e) { }
         el.textContent = '👁 Visitas: ' + d.count.toLocaleString('es-AR');
-      }).catch(() => { let n = null; try { n = localStorage.getItem('tw_visitas_n'); } catch (e) { } el.textContent = '👁 Visitas: ' + (n ? (+n).toLocaleString('es-AR') : 'sin datos'); });
+      }).catch(() => { el.textContent = '👁 Visitas: ' + (n ? (+n).toLocaleString('es-AR') : 'sin datos'); });
   }
   const sync = () => C.proxy ? g.radarStatus().catch(() => { }).then(paint) : paint();
   g.openLicense = () => { plans(); paint(); $('licModal').classList.add('active'); };

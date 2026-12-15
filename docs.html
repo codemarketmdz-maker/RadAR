@@ -26,6 +26,7 @@ const response = await fetch(url, {
 const data = await response.json();</pre>
 <h2>Errores HTTP</h2><table><tbody><tr><td>200</td><td>Consulta correcta</td></tr><tr><td>400</td><td>Parámetros inválidos</td></tr><tr><td>401</td><td>Clave ausente o inválida</td></tr><tr><td>403</td><td>El plan no incluye la función o la clave venció</td></tr><tr><td>429</td><td>Límite diario alcanzado</td></tr><tr><td>502 / 503</td><td>Fuente externa temporalmente no disponible</td></tr></tbody></table>
 <p class="note"><b>Fuentes y disponibilidad:</b> TIEMPO web normaliza datos de proveedores meteorológicos externos, incluidos Open-Meteo y el SMN. La disponibilidad y frecuencia de actualización pueden depender de esas fuentes. El uso debe respetar sus condiciones.</p>
+<h2>Fuentes y créditos</h2><p>TIEMPO web usa datos y mapas de: <b>NASA GIBS / GOES-East</b> (imágenes satelitales infrarrojas, visibles y GeoColor), <b>NASA GHRSST MUR</b> (temperatura del mar), <b>NASA, Esri</b> (relieve, fondo marino e imágenes de fondo), <b>OpenStreetMap</b> y colaboradores (calles), <b>OpenTopoMap</b> (topografía), <b>Open-Meteo</b> (pronóstico y presión para las isobaras), <b>Servicio Meteorológico Nacional (SMN)</b> (avisos y radares), <b>INPRES</b> (sismos), <b>RainViewer</b> (radar) y <b>Leaflet</b> (biblioteca de mapas). Todas las marcas y datos pertenecen a sus respectivos titulares.</p>
 </main><footer>TIEMPO web API · CodeMarket MDZ · Planes mensuales: Basic USD 25 / Pro USD 50.</footer>
 <script>
 const BASE='https://radar-api.codemarketmdz.workers.dev';
