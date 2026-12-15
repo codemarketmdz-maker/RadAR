@@ -1,4 +1,4 @@
-/* RadAR · licencias: prueba de 5 días y planes Básica / Pro por clave de API (la valida el Worker). */
+/* RadAR · licencias: prueba de 7 días y planes Básica / Pro por clave de API (la valida el Worker). */
 (function (g) {
   'use strict';
   const C = g.CM_CFG || {}, $ = id => document.getElementById(id), NAMES = { basic: 'Básica', pro: 'Pro' };
@@ -13,15 +13,30 @@
   }
   function paint() {
     const was = g.CM_TIER; st = current();
-    g.CM_TIER = st.state !== 'expired' && st.tier === 'pro' ? 'pro' : 'basic';
+    g.CM_TIER = st.state === 'trial' || (st.state !== 'expired' && st.tier === 'pro') ? 'pro' : 'basic';   // los 7 días de prueba son Pro completo
     if (was !== g.CM_TIER) g.dispatchEvent(new Event('cm-tier'));
     const days = st.expiry ? Math.max(0, Math.ceil((st.expiry - Date.now()) / 864e5)) : 0;
     const txt = st.state === 'licensed' ? NAMES[st.tier].toUpperCase() + ' · ' + days + ' d' : st.state === 'trial' ? 'PRUEBA · ' + days + ' d' : st.state === 'expired' ? 'VENCIDA' : st.state === 'setup' ? 'SIN SERVIDOR' : '…';
     const tag = $('licTag'); tag.style.display = 'inline-flex'; tag.textContent = txt; tag.className = 'lic-tag ' + (st.state === 'licensed' ? 'pro' : st.state === 'expired' ? 'bad' : 'warn');
     const locked = st.state === 'expired';
-    $('licStatus').textContent = locked ? 'Terminó tu prueba o tu clave. Elegí Básica o Pro.' : st.state === 'trial' ? 'Prueba gratis sin límites: ' + days + ' día(s) restantes.' : st.state === 'licensed' ? 'Plan ' + NAMES[st.tier] + ' activo, vence el ' + new Date(st.expiry).toLocaleDateString('es-AR') : st.state === 'setup' ? 'Falta poner la URL del Worker en config.js.' : 'Verificando…';
+    $('licStatus').textContent = locked ? 'Terminó tu prueba o tu clave. Elegí Básica o Pro.' : st.state === 'trial' ? 'Prueba gratis Pro sin límites: ' + days + ' día(s) restantes.' : st.state === 'licensed' ? 'Plan ' + NAMES[st.tier] + ' activo, vence el ' + new Date(st.expiry).toLocaleDateString('es-AR') : st.state === 'setup' ? 'Falta poner la URL del Worker en config.js.' : 'Verificando…';
     $('licClose').style.display = locked ? 'none' : '';
-    if (locked) $('licModal').classList.add('active');
+    $('licModal').classList.toggle('lock', locked);
+    const h = document.querySelector('#licModal h2'); if (h && h.firstChild) h.firstChild.textContent = locked ? '⛔ Tu prueba gratis terminó ' : '🔑 Licencia TIEMPO web ';
+    if (locked) { $('licStatus').textContent = 'Terminaron tus 7 días de prueba Pro y la app quedó bloqueada. Para seguir usándola, pedí tu clave por WhatsApp y pegala abajo en “Activar”, o elegí un plan.'; $('licModal').classList.add('active'); }
+    aviso(st, days);
+  }
+  /* aviso de que la prueba está por vencer (últimos 2 días) */
+  function aviso(s, days) {
+    let b = $('licAviso');
+    if (!(s.state === 'trial' && days <= 2)) { if (b) b.style.display = 'none'; return; }
+    if (!b) {
+      b = document.createElement('div'); b.id = 'licAviso';
+      b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9500;background:#b45309;color:#fff;padding:10px 14px;border-radius:12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:92vw;text-align:center;cursor:pointer';
+      b.onclick = () => g.openLicense(); document.body.appendChild(b);
+    }
+    b.style.display = 'block';
+    b.textContent = days <= 1 ? '⏳ Tu prueba gratis se vence hoy. Tocá para activar tu licencia' : '⏳ Tu prueba gratis se vence en ' + days + ' días. Tocá para activar';
   }
   function plans() {
     const box = $('licPlans'); box.innerHTML = '';

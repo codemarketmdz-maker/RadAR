@@ -155,9 +155,9 @@
   }
   /* infrarrojo sin fondo gris: el suelo despejado queda transparente y solo se ven las nubes */
   let irHecho = false;
-  function irClaro() {
-    if (irHecho) return; irHecho = true;
-    irL.createTile = function (coords, done) {
+  /* misma limpieza para la capa fija y para cada cuadro de la animación */
+  window.irLimpiarCapa = function (L0) {
+    L0.createTile = function (coords, done) {
       const c = document.createElement('canvas'), im = new Image(); c.width = c.height = 256;
       im.crossOrigin = 'anonymous';
       im.onload = () => {
@@ -172,6 +172,11 @@
       im.src = this.getTileUrl(coords);
       return c;
     };
+    return L0;
+  };
+  function irClaro() {
+    if (irHecho) return; irHecho = true;
+    window.irLimpiarCapa(irL);
     irL.redraw();
   }
   function cloudApply() {
@@ -642,10 +647,14 @@
     safe(borde);
     safe(() => map.keyboard.disable());                      // las flechas mueven el foco, no el mapa
     idx = DEPS.length - 1;   // al abrir: todo el país
+    /* el satélite tiene borde (limbo) al este y al sur: se limita el mapa para no mostrarlo */
+    const SAT = L.latLngBounds([[-72, -122], [8, -22]]);
+    const limites = () => safe(() => { map.setMaxBounds(SAT); map.options.maxBoundsViscosity = 1; map.setMinZoom(Math.max(3, map.getBoundsZoom(SAT, true))); });
+    limites(); window.addEventListener('resize', () => setTimeout(limites, 200));
     markSel(); choose(idx, true);
     window.addEventListener('cm-tier', applyTier); applyTier();
     // el mapa se mide de nuevo cuando cambia el tamaño del lugar donde está (sin esto queda una franja sin mapa abajo)
-    const fix = () => safe(() => map.invalidateSize({ animate: false }));
+    const fix = () => { safe(() => map.invalidateSize({ animate: false })); limites(); };
     [150, 700, 1600, 3500].forEach(t => setTimeout(fix, t)); window.addEventListener('resize', fix);
     safe(() => { const w = $('mapWrap'); if (w && window.ResizeObserver) new ResizeObserver(fix).observe(w); });
     setInterval(syncOn, 800);

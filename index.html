@@ -572,6 +572,7 @@ async function irBuildAnim(){
   irClearFrames();let loaded=0,started=false;
   const go=()=>{if(started||my!==irBuilding||irMode!==2)return;started=true;irPlay()};
   irFr=ts.map(t=>{const l=L.tileLayer(IRT_URL.replace('{t}',irIso(t)),{opacity:0,maxNativeZoom:6,maxZoom:18,zIndex:3,attribution:'NASA GIBS / GOES'});
+    if(window.irLimpiarCapa)irLimpiarCapa(l);
     l.once('load',()=>{loaded++;if(!started)$('rt').textContent='IR: cargando imágenes '+loaded+'/'+ts.length;if(loaded>=ts.length)go()});l.addTo(map);return{t,l}});
   setTimeout(go,7000);   // si alguna imagen tarda, se empieza igual
 }
