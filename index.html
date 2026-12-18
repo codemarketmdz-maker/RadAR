@@ -218,7 +218,7 @@ body{display:flex;flex-direction:column;max-width:100%;margin:0;color:#f3f7fa}
 </style>
 <style>#testBtn{display:none!important}@media (hover:hover) and (pointer:fine) and (min-width:900px){body #bar #sos,body.mx #bar #sos,#licSos{display:none!important}}</style>
 <style>body.tv #quickLayers,body.tv #bar,body.tv #permBar,body.tv #offStrip,body.tv #layerBtn,body.tv #rdBtn{display:none!important}</style>
-<link rel="stylesheet" href="tv.css?v=54">
+<link rel="stylesheet" href="tv.css?v=55">
 </head>
 <body class="tv">
 <div id="splash" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;transition:opacity .5s;font-family:system-ui,'Segoe UI',sans-serif;color:#0b3b78"><img src="tiempo-logo.png" alt="TIEMPO web" style="width:min(86vw,560px);height:auto"><div style="font-size:18px;font-weight:600;margin-top:8px">Creada por <b>CodeMarket</b></div><div style="font-size:15px;color:#4a6a8f">Meteorólogo <b>Fernando Jara</b> ®</div></div>
@@ -1468,6 +1468,6 @@ if(qp.get('alert')!==null){setTimeout(()=>openSOS(qp.get('alert')||''),400)}
 (function(){const q=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),b=document.getElementById('bar');if(!b)return;
 function fit(){document.documentElement.style.setProperty('--pcBarH',(q.matches?b.offsetHeight:0)+'px')}
 fit();addEventListener('resize',fit);window.addEventListener('load',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(b);setTimeout(fit,1500)})();</script>
-<script src="tv.js?v=54"></script>
+<script src="tv.js?v=55"></script>
 </body>
 </html>

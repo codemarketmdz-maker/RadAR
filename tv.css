@@ -180,3 +180,13 @@ body.tv #quickLayers{display:none!important}
 
 /* números de las isobaras neutros: solo la A y la B llevan color */
 .tv-iso.ia,.tv-iso.ib{color:#0a1a30!important}
+
+/* Índice UV en modo TV: panel abajo a la derecha, por encima del control de nubes */
+body.tv .mx-uv{right:1rem;bottom:8.6rem;width:17.5rem;max-height:62vh;padding:.7rem .9rem;border-radius:1rem;font-size:.92rem;z-index:760}
+body.tv .mx-uv .uvh{font-size:1.05rem}body.tv .mx-uv .uvv{font-size:1rem}body.tv .mx-uv .uvv b{font-size:1.4rem}
+body.tv .mx-uv .uvr{padding:.18rem .3rem;gap:.55rem}body.tv .mx-uv .uvr i{width:1.05rem;height:1.05rem}
+body.tv .mx-uv .uvr em{font-size:.82rem}
+body.tv .mx-uv .uvtip{font-size:.85rem;margin-top:.5rem;padding:.4rem .55rem}
+body.tv .mx-uv .uvpk{font-size:.88rem}body.tv .mx-uv .uvnt{font-size:.74rem}
+body.tv .mx-uv.min{width:auto}
+body.tv .mx-t{width:2.4rem;height:1.5rem;font-size:.85rem}

@@ -72,6 +72,7 @@
     ['F4', '⚡', 'Rayos', () => chip('rayos'), chipOn('rayos')],
     ['F5', '💨', 'Viento', () => chip('wind'), chipOn('wind')],
     ['F6', '🌡️', 'Temp.', () => chip('temp'), chipOn('temp')],
+    ['U', '☀️', 'UV', () => chip('uv'), chipOn('uv')],
     ['F7', '〰️', 'Isobaras', () => isoToggle(), () => isoOn],
     ['F8', '🧭', 'Rumbo', () => chip('dir'), chipOn('dir')],
     ['F9', '⚠️', 'Alertas SMN', () => avisos(), () => avOn],
@@ -437,7 +438,7 @@
     fcEl.classList.toggle('basic', !pro);
     if (!pro) {
       const S = safe(() => window.__mxState().S, {});
-      ['rain', 'rayos', 'temp', 'smn'].forEach(k => { if (S[k]) safe(() => window.mxSet(k, false)); });
+      ['rain', 'rayos', 'temp', 'smn', 'uv'].forEach(k => { if (S[k]) safe(() => window.mxSet(k, false)); });
       safe(() => { if (radarOn) $('radar').click(); });
       if (chipOn('stn')()) chip('stn');
       if (isoOn) isoToggle();
@@ -682,6 +683,7 @@
     if (k === 'i' || k === 'I') { if (!modalOpen()) { const b = $('clouds'); if (b) { e.preventDefault(); b.click(); setTimeout(syncOn, 120); } } return; }
     if (/^c$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); const c = $('tvCapasBtn'); if (c) c.click(); } return; }
     if (/^r$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run('R'); } return; }
+    if (/^u$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run('U'); } return; }
     if (/^f$/i.test(k)) { if (!modalOpen()) { e.preventDefault(); run(k.toUpperCase()); } return; }
     if (k === '[' || k === ']') { if (!modalOpen()) { e.preventDefault(); cloudStep(k === '[' ? -10 : 10); } return; }
     if (k === 'g' || k === 'G') { if (!modalOpen() && isPro()) { e.preventDefault(); geoSet(!geoOn); cloudApply(); setTimeout(syncOn, 120); } return; }
