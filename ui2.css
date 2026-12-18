@@ -230,3 +230,31 @@ body.mx #bar #gpsGo.on{border-color:#2fbf71;box-shadow:0 0 0 1px #2fbf71 inset}
 #offStrip .os-t b{display:block;font-size:12.5px}
 #offStrip .os-t span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.92}
 #offStrip .os-x{flex:none;width:26px;height:26px;border-radius:13px;border:0;background:#ffffff26;color:#fff;font-size:12px}
+
+/* ---- Índice UV: panel abajo a la derecha (compacto, deja ver el mapa) ---- */
+.mx-uv{position:absolute;right:8px;bottom:calc(var(--mx-dock) + 18px);z-index:715;width:min(226px,60vw);max-height:56%;overflow-y:auto;background:var(--mx-glass);border:1px solid var(--mx-edge);border-radius:16px;padding:8px 10px;color:var(--mx-ink);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:11px;line-height:1.3;animation:mxIn .25s ease;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.mx-uv[hidden]{display:none}
+.mx-uv .uvh{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12px}
+.mx-uv .uvv{margin-left:auto;font-size:12px;white-space:nowrap}
+.mx-uv .uvv b{font-size:16px}
+.mx-uv .uvc{color:var(--mx-dim);transition:transform .2s}
+.mx-uv.min .uvc{transform:rotate(180deg)}
+.mx-uv .uvbar{height:7px;border-radius:4px;margin:6px 0 2px}
+.mx-uv .uvpl{color:var(--mx-dim);font-size:10px;margin:4px 0}
+.mx-uv .uvr{display:flex;align-items:center;gap:7px;padding:3px 4px;border-radius:8px}
+.mx-uv .uvr i{flex:0 0 auto;width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.55)}
+.mx-uv .uvr em{font-style:normal;color:var(--mx-dim);font-size:10px;margin-left:3px}
+.mx-uv .uvr.me{background:rgba(255,255,255,.14);outline:1px solid rgba(255,255,255,.35)}
+.mx-uv .uvtip{margin-top:6px;padding:5px 7px;border-left:3px solid;border-radius:6px;background:rgba(255,255,255,.07);font-size:10.5px}
+.mx-uv .uvpk{margin-top:5px;font-size:10.5px;color:#cfe0ef}
+.mx-uv .uvnt{margin-top:6px;font-size:9px;color:var(--mx-dim)}
+.mx-uv.min{width:auto;padding:6px 10px}
+.mx-uv.min .uvb,.mx-uv.min .uvbar{display:none}
+body.mx #mapWeatherInfo.show~.mx-uv{display:none}
+.mx-chip{min-width:40px}
+
+.mx-uv{width:min(196px,56vw);padding:7px 9px}
+.mx-uv .uvh{font-size:11.5px}.mx-uv .uvv{font-size:11px}.mx-uv .uvv b{font-size:15px}
+.mx-uv .uvr{padding:2px 3px;gap:6px}.mx-uv .uvr i{width:12px;height:12px}
+.mx-uv .uvb{margin-top:4px}
+.mx-uv .uvtip{margin-top:5px;padding:4px 6px;font-size:10px}

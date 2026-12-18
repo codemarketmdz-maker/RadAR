@@ -145,7 +145,7 @@
   }
 
   const recent = [];
-  const S = Object.assign({ wind: false, dir: false, temp: false, smn: false, rain: false }, LSg('mx_layers', {}));
+  const S = Object.assign({ wind: false, dir: false, temp: false, smn: false, rain: false, uv: false }, LSg('mx_layers', {}));
   S.wind = false; // el viento animado arranca apagado (pesa); se prende desde la botonera
   const click = id => { const b = $(id); if (b) b.click(); };
   const arrowSvg = (deg, color, size) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" style="transform:rotate(' + deg + 'deg)"><path d="M12 2 L19 21 L12 16.5 L5 21 Z" fill="' + color + '" stroke="#06121f" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -413,6 +413,116 @@
   }
   setInterval(() => { if (S.rayos) safe('rayos', () => applyRayos(false)); }, 3 * 60e3);
 
+  /* ---------- índice UV (Open-Meteo, con nubes) ---------- */
+  const UV_STOPS = [[0, '#2fb344'], [2.5, '#9fd12c'], [4, '#f7e400'], [5.5, '#fbb217'], [7, '#f95901'], [9, '#d90011'], [11, '#a0289c'], [13, '#6c49c9']];
+  const UV_LEVELS = [
+    { max: 3, name: 'Bajo', range: '0 a 2', col: '#2fb344', ink: '#fff', tip: 'Podés estar al aire libre sin problema. Anteojos de sol si hay mucho brillo.' },
+    { max: 6, name: 'Moderado', range: '3 a 5', col: '#f7e400', ink: '#1b1b00', tip: 'Usá protector solar y anteojos. Buscá la sombra al mediodía.' },
+    { max: 8, name: 'Alto', range: '6 a 7', col: '#f95901', ink: '#fff', tip: 'Protector factor 30 o más, sombrero y remera. Evitá el sol de 10 a 16 h.' },
+    { max: 11, name: 'Muy alto', range: '8 a 10', col: '#d90011', ink: '#fff', tip: 'La piel sin protección se quema en pocos minutos. Sombra, ropa que cubra y protector.' },
+    { max: 99, name: 'Extremo', range: '11 o más', col: '#6c49c9', ink: '#fff', tip: 'Riesgo máximo. Evitá exponerte, cubrite por completo y renová el protector cada 2 horas.' }
+  ];
+  const uvLevel = v => UV_LEVELS.find(l => Math.round(v) < l.max) || UV_LEVELS[4];
+  const uvRGB = v => {
+    const st = UV_STOPS; if (!(v > st[0][0])) return hex2rgb(st[0][1]);
+    for (let i = 1; i < st.length; i++) if (v <= st[i][0]) {
+      const a = st[i - 1], b = st[i], t = (v - a[0]) / (b[0] - a[0]), A = hex2rgb(a[1]), B = hex2rgb(b[1]);
+      return A.map((x, k) => Math.round(x + (B[k] - x) * t));
+    }
+    return hex2rgb(st[st.length - 1][1]);
+  };
+  const UVC = 8, UVR = 10;
+  let UVG = null, uvAt = 0, uvZ = 0, uvBusy = null, uvErrAt = 0, uvOv = null, uvOvG = null;
+  const uvG = L.layerGroup();
+  function uvSample(g, lat, lon) {
+    if (!g) return null;
+    const fc = Math.max(0, Math.min(g.cols - 1, (lon - g.b.w) / ((g.b.e - g.b.w) / (g.cols - 1)))), fr = Math.max(0, Math.min(g.rows - 1, (g.b.n - lat) / ((g.b.n - g.b.s) / (g.rows - 1))));
+    const c0 = Math.floor(fc), r0 = Math.floor(fr), c1 = Math.min(g.cols - 1, c0 + 1), r1 = Math.min(g.rows - 1, r0 + 1), tx = fc - c0, ty = fr - r0;
+    const q = (r, c, k) => g.cells[r * g.cols + c][k];
+    const mix = k => (q(r0, c0, k) * (1 - tx) + q(r0, c1, k) * tx) * (1 - ty) + (q(r1, c0, k) * (1 - tx) + q(r1, c1, k) * tx) * ty;
+    return { uv: mix('uv'), mx: mix('mx') };
+  }
+  async function loadUv(force) {
+    const bd = map.getBounds(), z = map.getZoom();
+    if (!force && UVG && Date.now() - uvAt < 15 * 60e3 && Math.abs(z - uvZ) <= 1 &&
+      bd.getSouth() >= UVG.b.s && bd.getNorth() <= UVG.b.n && bd.getWest() >= UVG.b.w && bd.getEast() <= UVG.b.e) return UVG;
+    if (uvBusy) return uvBusy;
+    if (Date.now() - uvErrAt < 60e3 && UVG) return UVG;
+    uvBusy = (async () => {
+      const pad = .15, dLat = bd.getNorth() - bd.getSouth(), dLon = bd.getEast() - bd.getWest();
+      const b = { s: Math.max(-85, bd.getSouth() - dLat * pad), n: Math.min(85, bd.getNorth() + dLat * pad), w: Math.max(-180, bd.getWest() - dLon * pad), e: Math.min(180, bd.getEast() + dLon * pad) };
+      const lats = [], lons = [];
+      for (let r = 0; r < UVR; r++) for (let c = 0; c < UVC; c++) { lats.push((b.n - (b.n - b.s) * r / (UVR - 1)).toFixed(3)); lons.push((b.w + (b.e - b.w) * c / (UVC - 1)).toFixed(3)); }
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lats.join(',') + '&longitude=' + lons.join(',') + '&hourly=uv_index&daily=uv_index_max&forecast_hours=1&forecast_days=1&timezone=auto';
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+      try {
+        const r = await fetch(url, { signal: ac.signal });
+        if (r.status === 429) throw new Error('limit');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json(), arr = Array.isArray(j) ? j : [j];
+        if (arr.length !== UVC * UVR) throw new Error('grilla incompleta');
+        const n = x => (typeof x === 'number' && isFinite(x)) ? x : 0;
+        UVG = { b, cols: UVC, rows: UVR, cells: arr.map(o => ({ uv: Math.max(0, n(o && o.hourly && o.hourly.uv_index && o.hourly.uv_index[0])), mx: Math.max(0, n(o && o.daily && o.daily.uv_index_max && o.daily.uv_index_max[0])) })) };
+        uvAt = Date.now(); uvZ = z; uvErrAt = 0; return UVG;
+      } catch (e) { uvErrAt = Date.now(); toast(e.message === 'limit' ? 'El proveedor de datos pidió esperar. Reintento en unos minutos.' : 'No pude traer el índice UV ahora.'); return UVG; }
+      finally { clearTimeout(t); uvBusy = null; }
+    })();
+    return uvBusy;
+  }
+  /* Imagen de alta definición: se interpola la grilla píxel a píxel y se pinta con el color oficial de cada nivel. */
+  function drawUv() {
+    if (!S.uv || !UVG) { if (uvOv) { map.removeLayer(uvOv); uvOv = null; uvOvG = null; } uvG.clearLayers(); if (map.hasLayer(uvG)) map.removeLayer(uvG); return; }
+    if (!map.hasLayer(uvG)) uvG.addTo(map);
+    if (uvOv && uvOvG === UVG) return;
+    const g = UVG, P = L.Projection.SphericalMercator, y0 = P.project(L.latLng(g.b.n, g.b.w)), y1 = P.project(L.latLng(g.b.s, g.b.e));
+    const w = 480, h = Math.max(120, Math.min(900, Math.round(w * Math.abs(y1.y - y0.y) / Math.abs(y1.x - y0.x))));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'), im = x.createImageData(w, h);
+    for (let j = 0; j < h; j++) {
+      const my = y0.y + (y1.y - y0.y) * (j + .5) / h, lat = P.unproject(L.point(0, my)).lat;
+      for (let i = 0; i < w; i++) {
+        const lon = g.b.w + (g.b.e - g.b.w) * (i + .5) / w, sm = uvSample(g, lat, lon), v = sm ? sm.uv : 0, k = (j * w + i) * 4;
+        if (v < .4) continue;
+        const col = uvRGB(v); im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = Math.round(150 * Math.min(1, (v - .4) / 1.2));
+      }
+    }
+    x.putImageData(im, 0, 0);
+    if (uvOv) map.removeLayer(uvOv);
+    uvOv = L.imageOverlay(c.toDataURL('image/png'), [[g.b.s, g.b.w], [g.b.n, g.b.e]], { interactive: false, zIndex: 6 }).addTo(map); uvOvG = g;
+    uvG.clearLayers();
+    for (let r = 0; r < g.rows; r++) for (let q = 0; q < g.cols; q++) {
+      const v = g.cells[r * g.cols + q].uv; if ((r + q) % 2 !== 1 || v < .5) continue;
+      const ll = [g.b.n - (g.b.n - g.b.s) * r / (g.rows - 1), g.b.w + (g.b.e - g.b.w) * q / (g.cols - 1)], lv = uvLevel(v);
+      L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [34, 24], iconAnchor: [17, 12], html: '<div class="mx-t" style="background:' + lv.col + ';color:' + lv.ink + '">' + Math.round(v) + '</div>' }) }).addTo(uvG);
+    }
+  }
+  /* Panel abajo a la derecha: cómo leer los colores y el riesgo. Se puede achicar para ver más mapa. */
+  const uvPanel = el('div', 'mx-uv' + (LSg('mx_uvmin', false) ? ' min' : '')); uvPanel.hidden = true; mapWrap.appendChild(uvPanel);
+  uvPanel.onclick = () => { uvPanel.classList.toggle('min'); LSs('mx_uvmin', uvPanel.classList.contains('min')); };
+  function paintUv() {
+    if (!S.uv) { uvPanel.hidden = true; return; }
+    uvPanel.hidden = false;
+    let me = null, lat = -32.89, lon = -68.85, place = '';
+    try { const l = cur(); if (l && l.lat != null) { lat = l.lat; lon = l.lon; place = l.name || ''; } } catch (e) { }
+    if (UVG) me = uvSample(UVG, lat, lon);
+    const lv = me ? uvLevel(me.uv) : null, night = me && me.uv < .4;
+    const head = !UVG ? 'Cargando…' : night ? 'Ahora: <b>0</b> · sin sol' : '<b style="color:' + lv.col + '">' + Math.round(me.uv) + '</b> · ' + lv.name;
+    const rows = UV_LEVELS.map(l => '<div class="uvr' + (lv && !night && lv === l ? ' me' : '') + '"><i style="background:' + l.col + '"></i><span><b>' + l.name + '</b> <em>' + l.range + '</em></span></div>').join('');
+    const cur1 = lv && !night ? '<div class="uvtip" style="border-color:' + lv.col + '">' + lv.tip + '</div>' : '';
+    const peak = me && me.mx >= 0.5 ? '<div class="uvpk">Hoy llega a <b>' + Math.round(me.mx) + '</b> (' + uvLevel(me.mx).name.toLowerCase() + ')</div>' : '';
+    uvPanel.innerHTML = '<div class="uvh"><span>☀️ UV</span><span class="uvv">' + head + '</span><span class="uvc">▾</span></div>' +
+      '<div class="uvb">' + rows + cur1 + peak + '<div class="uvnt">Estimado por modelo (con nubes), no es medición en tierra.</div></div>';
+  }
+  async function applyUv(announce) {
+    paintUv();
+    if (!S.uv) { drawUv(); return; }
+    await loadUv(!!announce);
+    drawUv(); paintUv();
+  }
+  map.on('moveend zoomend', () => { if (S.uv) { clearTimeout(uvMv); uvMv = setTimeout(() => safe('uvmove', () => applyUv(false)), 450); } });
+  let uvMv = 0;
+  setInterval(() => { if (S.uv) safe('uvtimer', () => applyUv(true)); }, 15 * 60e3);
+
   /* ---------- estado de capas existentes ---------- */
   const st = {
     ir: () => typeof irOn !== 'undefined' && irOn,
@@ -428,7 +538,7 @@
     else if (k === 'vis') setExisting('vis', 'visible', v);
     else if (k === 'anim') { if (v && !st.rain()) { click('rplay'); } else if (v !== st.anim()) click('rplay'); }
     else if (k === 'esc') click('esc');
-    else { S[k] = v; LSs('mx_layers', S); if (k === 'smn') safe('smn', applySmn); else if (k === 'rayos') safe('rayos', () => applyRayos(true)); else safe('grid', () => refreshGrid(false)); }
+    else { S[k] = v; LSs('mx_layers', S); if (k === 'smn') safe('smn', applySmn); else if (k === 'rayos') safe('rayos', () => applyRayos(true)); else if (k === 'uv') safe('uv', () => applyUv(true)); else safe('grid', () => refreshGrid(false)); }
     setTimeout(syncUI, 60);
   }
   window.mxSev = a => ({ n: SEV[sevLevel(a)][0], c: SEV[sevLevel(a)][1] });
@@ -438,7 +548,7 @@
   /* ---------- dock ---------- */
   const dock = el('div', 'mx-dock'); dock.setAttribute('role', 'toolbar'); dock.setAttribute('aria-label', 'Capas del mapa');
   const CHIPS = [
-    ['ir', '☁️', 'Nubes'], ['rain', '🌧', 'Lluvia'], ['rayos', '⚡', 'Rayos'], ['wind', '💨', 'Viento'], ['dir', '🧭', 'Rumbo'], ['temp', '🌡', 'Temp.'], ['stn', '📍', 'Estaciones'], ['act:alerts', '🔔', 'Alertas']
+    ['ir', '☁️', 'Nubes'], ['rain', '🌧', 'Lluvia'], ['rayos', '⚡', 'Rayos'], ['wind', '💨', 'Viento'], ['dir', '🧭', 'Rumbo'], ['temp', '🌡', 'Temp.'], ['uv', '☀️', 'UV'], ['stn', '📍', 'Estaciones'], ['act:alerts', '🔔', 'Alertas']
   ];
   CHIPS.forEach(([k, ic, tx]) => {
     const b = el('button', 'mx-chip' + (k.startsWith('act:') ? ' act' : ''), '<span class="ic">' + ic + '</span><span class="tx">' + tx + '</span>');
@@ -538,7 +648,7 @@
     const body = sheets.layers.querySelector('.mx-body');
     const rows = [
       ['Nubes y lluvia', [['ir', '☁️', 'Nubes del satélite', 'Muestra dónde hay nubes y qué tan altas son.'], ['vis', '🌤', 'Nubes visibles (de día)', 'Foto real del satélite GOES.'], ['rain', '🌧', 'Lluvia (modelo)', 'Lluvia estimada ahora por el modelo meteorológico; no es radar.'], ['rayos', '⚡', 'Rayos (satélite GOES-19)', 'Descargas eléctricas de la última hora, con su ubicación exacta.']]],
-      ['Viento y temperatura', [['wind', '💨', 'Viento animado', 'Líneas que fluyen según el viento, con su velocidad.'], ['dir', '🧭', 'Rumbo de nubes y tormentas', 'Flechas del viento en altura: hacia dónde van las nubes.'], ['temp', '🌡', 'Temperatura', 'Grados en distintos puntos del mapa.']]],
+      ['Viento y temperatura', [['wind', '💨', 'Viento animado', 'Líneas que fluyen según el viento, con su velocidad.'], ['dir', '🧭', 'Rumbo de nubes y tormentas', 'Flechas del viento en altura: hacia dónde van las nubes.'], ['temp', '🌡', 'Temperatura', 'Grados en distintos puntos del mapa.'], ['uv', '☀️', 'Índice UV', 'Radiación solar por colores: bajo, moderado, alto, muy alto y extremo.']]],
       ['Avisos oficiales', [['smn', '🇦🇷', 'Zonas con aviso del SMN', 'Colorea las áreas con alerta amarilla, naranja o roja.'], ['esc', '🧭', 'Ruta de escape', 'Solo cuando hay una amenaza identificada.']]]
     ];
     let h = '<div class="mx-sec">Estilo de mapa</div><div class="mx-seg">' + Object.keys(BASES).map(k => '<button type="button" data-base="' + k + '"><i style="background:' + BASES[k].bg + '"></i>' + BASES[k].label + '</button>').join('') + '</div>';
@@ -747,6 +857,7 @@
   safe('grid', () => { if (gridNeeded()) refreshGrid(false); });
   safe('smn', () => { if (S.smn) applySmn(); });
   safe('rayos', () => { if (S.rayos) applyRayos(false); });
+  safe('uv', () => { if (S.uv) applyUv(false); });
   setInterval(() => safe('gridTimer', () => { if (gridNeeded()) refreshGrid(true); }), 15 * 60e3);
   root.__mxState = () => ({ S, G, baseKey, op });
 })(typeof window !== 'undefined' ? window : globalThis);
